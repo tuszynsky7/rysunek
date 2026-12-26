@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Narysuj coś</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--mat:#2c6457;--mat2:#24544a;--line:#3a7566;--ink:#1f2f2b;--card:#fffdf7;--red:#e5484d;--soft:#e6efe9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--mat);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;
+ font:600 15px/1.2 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+#app{height:var(--tg-viewport-stable-height,100dvh);max-width:520px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+.bar{display:flex;gap:6px;align-items:center}
+button{font:inherit;color:inherit;border:0;background:var(--card);border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd54a;outline-offset:1px}
+.bar .grow{flex:1;min-width:0}
+#meter{height:8px;border-radius:4px;background:var(--mat2);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:#9ccc65;border-radius:4px;transition:width .2s}
+#meterText{font-size:12px;color:#d8ebe3;margin-bottom:4px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+canvas{touch-action:none;border-radius:6px;box-shadow:0 0 0 5px #fff,0 6px 14px rgba(0,0,0,.35);display:block}
+#panel{background:var(--soft);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:6px;justify-content:space-between}
+.row button{flex:1;padding:0;min-width:0;display:flex;align-items:center;justify-content:center}
+.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+#colors{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#colors button{min-height:32px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+#colors button[aria-pressed=true]{box-shadow:0 0 0 2px var(--soft),0 0 0 5px var(--ink)}
+#sizes i{display:block;border-radius:50%;background:currentColor}
+#papers button{box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+#papers button[aria-pressed=true]{box-shadow:0 0 0 2px var(--soft),0 0 0 4px var(--ink)}
+.sep{width:1px;background:#b9cbc2;margin:4px 2px}
+input{font:inherit;font-size:16px;flex:1;min-width:0;border:0;border-radius:12px;padding:0 12px;height:46px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+input::placeholder{color:#6d807a}
+#send{background:var(--red);color:#fff;min-height:46px;padding:0 20px}
+svg{width:22px;height:22px;display:block}
+#msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;text-align:center;width:max-content;max-width:90%;opacity:0;transition:opacity .2s;pointer-events:none}
+#msg.on{opacity:1}
+#copy{position:fixed;inset:0;background:rgba(20,40,35,.75);display:none;align-items:center;justify-content:center;padding:20px}
+#copy.on{display:flex}
+#copy div{background:var(--card);border-radius:18px;padding:18px;max-width:340px;font-weight:500;line-height:1.4}
+#copy button{background:var(--red);color:#fff;width:100%;margin-top:12px;font-weight:600}
+#copy button+button{background:var(--soft);color:var(--ink);margin-top:8px}
+@media (max-height:620px){button{min-height:34px}#colors button{min-height:26px}#panel{gap:5px;padding:6px}input,#send{height:40px;min-height:40px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bar">
+    <button id="undo" aria-label="Cofnij"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="clear" aria-label="Wyczyść kartkę"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <div class="grow"><div id="meterText">Kartka zapełniona w 0%</div><div id="meter"><i></i></div></div>
+    <button id="play">Podgląd</button>
+  </div>
+  <div id="stage"><canvas id="c" aria-label="Kartka do rysowania"></canvas><div id="msg" role="status"></div></div>
+  <div id="panel">
+    <div class="row" id="tools"></div>
+    <div id="colors"></div>
+    <div class="row"><div class="row" id="sizes" style="flex:5"></div><div class="sep"></div><div class="row" id="papers" style="flex:4"></div></div>
+    <div class="bar"><input id="cap" maxlength="40" placeholder="Podpis (nie musi być)" enterkeyhint="done" autocomplete="off"><button id="send">Wyślij</button></div>
+  </div>
+</div>
+<div id="copy"><div>Telegram nie przyjął rysunku z tego okna. Skopiuj go i wklej do czatu z botem jako zwykłą wiadomość, ramka go rozpozna.<button id="doCopy">Skopiuj rysunek</button><button id="closeCopy">Wróć do rysowania</button></div></div>
+<script>
+'use strict';
+// Format: KR1 papier, potem kreski: "." kolor rozmiar x x y y (dx dy)*, na koncu "|" i podpis.
+const W=288,H=384,LIMIT=3900;
+const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const IDX=Object.fromEntries([...AB].map((c,i)=>[c,i]));
+const COLORS=['#222222','#FFFFFF','#8A8A8A','#E53935','#FF6FA5','#FB8C00','#FDD835','#43A047','#9CCC65','#1E88E5','#81D4FA','#8E24AA','#8D5524','#FFCC9C'];
+const CNAMES=['czarny','biały','szary','czerwony','różowy','pomarańczowy','żółty','zielony','jasnozielony','niebieski','błękitny','fioletowy','brązowy','beżowy'];
+const PAPER=15,RAINBOW=16;
+const PAPERS=['#FFFDF7','#FFE3EC','#E3F2FD','#1B2340'],PNAMES=['biała','różowa','niebieska','granatowa'];
+const RADII=[1.2,2.2,4,7,12],STAMP=[10,17,28];
+const ico={pen:'<path d="M4 20l1-5L16 4l4 4L9 19z"/>',rainbow:'<path d="M3 18a9 9 0 0 1 18 0M7 18a5 5 0 0 1 10 0"/>',eraser:'<path d="M8 20h12M5 15l9-10 6 6-8 9H9z"/>'};
+const TOOLS=[['pen','Pisak'],['rainbow','Tęcza'],['eraser','Gumka'],['s0','Serce'],['s1','Gwiazda'],['s2','Łapka'],['s3','Kwiatek']];
+const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
+let strokes=[],paper=0,tool='pen',color=3,size=2,scale=1,cur=null,playing=0,eps=.6;
+const tg=window.Telegram&&window.Telegram.WebApp;
+try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#2c6457');tg.setBackgroundColor&&tg.setBackgroundColor('#2c6457');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}
+
+// --- ksztalty: dokladnie takie same rysuje ramka ---
+const hue=h=>{h=((h%360)+360)%360;const s=h/60,x=1-Math.abs(s%2-1),k=[[1,x,0],[x,1,0],[0,1,x],[0,x,1],[x,0,1],[1,0,x]][Math.floor(s)];return `rgb(${k.map(v=>Math.round(40+v*205)).join()})`};
+function stamp(g,kind,x,y,s,col){
+  g.fillStyle=col;const dot=(a,b,r,c)=>{if(c)g.fillStyle=c;g.beginPath();g.arc(x+a*s,y+b*s,r*s,0,7);g.fill()};
+  if(kind===0){dot(-.45,-.25,.52);dot(.45,-.25,.52);g.beginPath();g.moveTo(x-.93*s,y-.02*s);g.lineTo(x+.93*s,y-.02*s);g.lineTo(x,y+.95*s);g.fill()}
+  else if(kind===1){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=s*(i%2?.45:1);g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill()}
+  else if(kind===2){dot(0,.35,.52);dot(-.72,-.1,.24);dot(-.28,-.55,.26);dot(.28,-.55,.26);dot(.72,-.1,.24)}
+  else{for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*.4;dot(Math.cos(a)*.6,Math.sin(a)*.6,.4)}dot(0,0,.32,color3(col))}
+}
+const color3=c=>c==='#FDD835'?'#FB8C00':'#FDD835';
+const colorOf=(c,d)=>c===PAPER?PAPERS[paper]:c===RAINBOW?hue(d*1.2):COLORS[c]||COLORS[0];
+
+// --- upraszczanie i zapis ---
+function simplify(p,e){
+  if(p.length<3)return p;const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const st=[[0,p.length-1]];
+  while(st.length){const[a,b]=st.pop();const dx=p[b][0]-p[a][0],dy=p[b][1]-p[a][1],L=Math.hypot(dx,dy);let m=0,k=-1;
+    for(let i=a+1;i<b;i++){const d=L<.01?Math.hypot(p[i][0]-p[a][0],p[i][1]-p[a][1]):Math.abs(dx*(p[i][1]-p[a][1])-dy*(p[i][0]-p[a][0]))/L;if(d>m){m=d;k=i}}
+    if(m>e){keep[k]=1;st.push([a,k],[k,b])}}
+  return p.filter((_,i)=>keep[i])}
+const two=v=>AB[v>>6]+AB[v&63];
+function encStroke(s,e){
+  if(s.enc&&s.eps===e)return s.enc;
+  const p=simplify(s.p,e);let x=Math.round(p[0][0]),y=Math.round(p[0][1]),o='.'+AB[s.c]+AB[s.w]+two(x)+two(y);
+  for(let i=1;i<p.length;i++){const tx=Math.round(p[i][0]),ty=Math.round(p[i][1]),n=Math.ceil(Math.max(Math.abs(tx-x),Math.abs(ty-y))/31),sx=x,sy=y;
+    for(let k=1;k<=n;k++){const nx=Math.round(sx+(tx-sx)*k/n),ny=Math.round(sy+(ty-sy)*k/n);o+=AB[nx-x+32]+AB[ny-y+32];x=nx;y=ny}}
+  s.enc=o;s.eps=e;return o}
+function encodeAll(){
+  let out='';for(const e of [.6,.9,1.3,1.8,2.4]){out=strokes.map(s=>encStroke(s,e)).join('');eps=e;if(out.length<=LIMIT)break}
+  return out}
+function decode(str){ // to samo robi ramka
+  const segs=[];
+  for(const part of str.split('.').slice(1)){
+    const c=IDX[part[0]],w=IDX[part[1]],x0=IDX[part[2]]*64+IDX[part[3]],y0=IDX[part[4]]*64+IDX[part[5]];
+    if(w>=8){segs.push({k:1+((w-8)>>2),x:x0,y:y0,s:STAMP[(w-8)&3],c,d:0});continue}
+    const p=[[x0,y0]];let x=x0,y=y0;for(let i=6;i+1<part.length;i+=2){x+=IDX[part[i]]-32;y+=IDX[part[i+1]]-32;p.push([x,y])}
+    const r=RADII[w]||4;let d=0,px=x0,py=y0;
+    const to=(nx,ny)=>{const l=Math.hypot(nx-px,ny-py);segs.push({k:0,x:px,y:py,X:nx,Y:ny,r,c,d});d+=l;px=nx;py=ny};
+    if(p.length===1){to(x0,y0);continue}
+    for(let i=1;i<p.length;i++){
+      const ax=p[i][0]-p[i-1][0],ay=p[i][1]-p[i-1][1],n1=p[i+1],bx=n1?n1[0]-p[i][0]:0,by=n1?n1[1]-p[i][1]:0;
+      const last=!n1||ax*bx+ay*by<.5*Math.hypot(ax,ay)*Math.hypot(bx,by),ex=last?p[i][0]:(p[i][0]+p[i+1][0])/2,ey=last?p[i][1]:(p[i][1]+p[i+1][1])/2,sx=px,sy=py,qx=p[i][0],qy=p[i][1];
+      const n=Math.max(1,Math.ceil((Math.hypot(qx-sx,qy-sy)+Math.hypot(ex-qx,ey-qy))/7));
+      for(let k=1;k<=n;k++){const t=k/n,u=1-t;to(u*u*sx+2*u*t*qx+t*t*ex,u*u*sy+2*u*t*qy+t*t*ey)}}
+  }
+  return segs}
+function seg(g,s){
+  const col=colorOf(s.c,s.d);if(s.k){stamp(g,s.k-1,s.x,s.y,s.s,col);return}
+  g.strokeStyle=col;g.lineWidth=s.r*2;g.lineCap='round';g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.X===s.x&&s.Y===s.y?s.X+.01:s.X,s.Y);g.stroke()}
+const wipe=()=>{cx.setTransform(scale,0,0,scale,0,0);cx.fillStyle=PAPERS[paper];cx.fillRect(0,0,W,H)};
+
+let text='';
+function refresh(){
+  stopPlay();text=encodeAll();wipe();decode(text).forEach(s=>seg(cx,s));
+  const pct=Math.min(100,Math.round(text.length/LIMIT*100));$('meterText').textContent=pct>=100?'Kartka pełna, cofnij coś':`Kartka zapełniona w ${pct}%`;
+  $('meter').firstChild.style.width=pct+'%';$('meter').firstChild.style.background=pct>85?'#ffb74d':'#9ccc65';
+  for(const b of ['undo','clear','play','send'])$(b).disabled=!strokes.length;
+  try{localStorage.setItem('rysunek',JSON.stringify({paper,cap:$('cap').value,s:strokes.map(s=>({c:s.c,w:s.w,p:s.p.map(q=>[+q[0].toFixed(1),+q[1].toFixed(1)])}))}))}catch(e){}
+  try{strokes.length?tg.enableClosingConfirmation():tg.disableClosingConfirmation()}catch(e){}}
+function fit(){
+  const b=$('stage').getBoundingClientRect(),h=Math.max(120,Math.min(b.height-12,(b.width-12)*H/W)),w=h*W/H,dpr=Math.min(3,window.devicePixelRatio||1);
+  if(cur)return;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);scale=cv.width/W;refresh()}
+let msgT;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),2200)}
+
+// --- rysowanie ---
+const at=e=>{const b=cv.getBoundingClientRect();return[Math.min(W-1,Math.max(0,(e.clientX-b.left)/b.width*W)),Math.min(H-1,Math.max(0,(e.clientY-b.top)/b.height*H))]};
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();$('cap').blur();if(cur)return;if(playing){refresh();return}
+  if(text.length>=LIMIT-12){say('Kartka jest pełna. Cofnij coś albo wyślij.');return}
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const p=at(e);
+  if(tool[0]==='s'){strokes.push({c:color,w:8+(+tool[1])*4+Math.min(2,Math.max(0,size-1)),p:[p]});refresh();if(text.length>LIMIT){strokes.pop();refresh();say('Kartka jest pełna.')}return}
+  cur={id:e.pointerId,c:tool==='rainbow'?RAINBOW:tool==='eraser'?PAPER:color,w:size,p:[p],d:0};
+  seg(cx,{k:0,x:p[0],y:p[1],X:p[0],Y:p[1],r:RADII[size],c:cur.c,d:0})});
+cv.addEventListener('pointermove',e=>{
+  if(!cur||e.pointerId!==cur.id)return;e.preventDefault();
+  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  for(const q of ev.length?ev:[e]){const p=at(q),l=cur.p[cur.p.length-1],d=Math.hypot(p[0]-l[0],p[1]-l[1]);if(d<.8)continue;
+    seg(cx,{k:0,x:l[0],y:l[1],X:p[0],Y:p[1],r:RADII[cur.w],c:cur.c,d:cur.d});cur.d+=d;cur.p.push(p)}});
+function end(e){
+  if(!cur||e.pointerId!==cur.id)return;const s={c:cur.c,w:cur.w,p:cur.p};cur=null;strokes.push(s);refresh();
+  if(text.length>LIMIT){ // zostaje tyle kreski, ile sie miesci
+    while(text.length>LIMIT&&s.p.length>2){s.p=s.p.slice(0,Math.floor(s.p.length*.8));s.enc=null;text=encodeAll()}
+    if(text.length>LIMIT)strokes.pop();refresh();say('Kartka jest pełna. Cofnij coś albo wyślij.')}}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// --- podglad animacji, w tempie ramki ---
+function stopPlay(){if(playing){cancelAnimationFrame(playing);playing=0}$('play').textContent='Podgląd'}
+$('play').onclick=()=>{
+  if(playing){refresh();return}
+  const segs=decode(text),cost=[];let px=W/2,py=H,total=0;
+  for(const s of segs){const gap=Math.hypot(s.x-px,s.y-py);total+=(gap>1?gap*.35+14:0)+(s.k?40:Math.max(1,Math.hypot(s.X-s.x,s.Y-s.y)));cost.push(total);px=s.k?s.x:s.X;py=s.k?s.y:s.Y}
+  const dur=Math.min(16000,Math.max(3000,total/330*1000)),t0=performance.now();let i=0;wipe();$('play').textContent='Stop';
+  const step=t=>{const c=(t-t0)/dur*total;while(i<segs.length&&cost[i]<=c)seg(cx,segs[i++]);if(i<segs.length)playing=requestAnimationFrame(step);else{playing=0;stopPlay()}};
+  playing=requestAnimationFrame(step)};
+
+// --- przyciski ---
+function press(box,i){[...$(box).children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
+function mk(box,html,label,fn){const b=document.createElement('button');b.innerHTML=html;b.setAttribute('aria-label',label);b.title=label;b.onclick=fn;$(box).append(b);return b}
+TOOLS.forEach(([id,name],i)=>{const b=mk('tools',id[0]==='s'?'<canvas width="52" height="52" style="width:26px;height:26px;box-shadow:none;border-radius:0;pointer-events:none"></canvas>':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico[id]}</svg>`,name,()=>{tool=id;press('tools',i);stamps()})});
+function stamps(){[3,4,5,6].forEach((i,k)=>{const g=$('tools').children[i].firstChild.getContext('2d');g.clearRect(0,0,52,52);stamp(g,k,26,k===0?25:27,21,color===1&&tool!=='s'+k?'#8A8A8A':COLORS[color])})}
+COLORS.forEach((c,i)=>{mk('colors','','Kolor '+CNAMES[i],()=>{color=i;press('colors',i);if(tool==='eraser'||tool==='rainbow'){tool='pen';press('tools',0)}stamps()}).style.background=c});
+RADII.forEach((r,i)=>mk('sizes',`<i style="width:${5+i*5}px;height:${5+i*5}px"></i>`,'Grubość '+(i+1),()=>{size=i;press('sizes',i)}));
+PAPERS.forEach((c,i)=>{mk('papers','','Kartka '+PNAMES[i],()=>{paper=i;press('papers',i);refresh()}).style.background=c});
+$('undo').onclick=()=>{if(!strokes.length&&cleared){strokes=cleared;cleared=null}else strokes.pop();refresh()};
+let cleared=null;$('clear').onclick=()=>{cleared=strokes;strokes=[];refresh();$('undo').disabled=false;say('Wyczyszczone. Cofnij przywróci rysunek.')};
+$('cap').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};$('cap').onchange=refresh;
+const payload=()=>'KR1'+paper+text+'|'+$('cap').value.trim();
+$('send').onclick=()=>{
+  if(!strokes.length)return;refresh();const data=payload();
+  if(new TextEncoder().encode(data).length>4096){say('Podpis jest za długi.');return}
+  let ok=false;try{if(tg&&tg.platform!=='unknown'){tg.disableClosingConfirmation&&tg.disableClosingConfirmation();tg.sendData(data);ok=true}}catch(e){}
+  if(ok)try{localStorage.removeItem('rysunek')}catch(e){}
+  setTimeout(()=>$('copy').classList.add('on'),ok?2500:0)};
+$('closeCopy').onclick=()=>$('copy').classList.remove('on');
+$('doCopy').onclick=async()=>{const d=payload();let ok=false;try{await navigator.clipboard.writeText(d);ok=true}catch(e){const a=document.createElement('textarea');a.value=d;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+  $('doCopy').textContent=ok?'Skopiowane, wklej do bota':'Nie udało się skopiować'};
+
+try{const o=JSON.parse(localStorage.getItem('rysunek'));if(o&&Array.isArray(o.s)){strokes=o.s;paper=o.paper|0;$('cap').value=o.cap||''}}catch(e){}
+press('tools',0);press('colors',color);press('sizes',size);press('papers',paper);stamps();fit();
+addEventListener('resize',()=>{if(document.activeElement!==$('cap'))fit()});
+try{tg.onEvent('viewportChanged',e=>{if(e.isStateStable&&document.activeElement!==$('cap'))fit()})}catch(e){}
+</script>
+</body>
+</html>
