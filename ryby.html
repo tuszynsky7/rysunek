@@ -104,9 +104,13 @@ const WATER_POND=0,WATER_RIVER=1,WATER_LAKE=2,WATER_SEA=3,WATER_ICE=4,WATER_REEF
 const FISH_MENU=0,FISH_PLACES=1,FISH_PANTRY=2,FISH_ALBUM=3,FISH_TABLE=4,FISH_CAST=5,FISH_WAIT=6,FISH_BITE=7,FISH_FIGHT=8,FISH_RESULT=9,FISH_LOST=10,FISH_WISH=11,FISH_BOTTLE=12;
 const CATCH_FISH=0,CATCH_JUNK=1,CATCH_BOTTLE=2;
 const WHEN_DAWN=1,WHEN_DAY=2,WHEN_DUSK=4,WHEN_NIGHT=8,WHEN_SPRING=16,WHEN_SUMMER=32,WHEN_AUTUMN=64,WHEN_WINTER=128,WHEN_RAIN=256,WHEN_SNOW=512,WHEN_SUN=1024;
-const SL_CAT_HAT=0,SL_CAT_NECK=1,SL_CAT_EYES=2,SL_MOLE_HAT=3,SL_MOLE_NECK=4,SL_MOLE_EYES=5,SL_KAC_BODY=6,SL_KAC_HAT=7,SL_KAC_EYES=8,SL_WALL=9,SL_FLOOR=10,SL_RUG=11,SL_LEFT=12,SL_PIC=13,SL_LIGHTS=14,SL_ROD=15,SL_BAIT=16,SL_COUNT=17;
-const HAT_NONE=0,HAT_BOWLER=1,HAT_WINTER=2,HAT_CROWN=3,HAT_TOP=4,HAT_FLOWERS=5,HAT_PARTY=6,HAT_VIKING=7,HAT_CHEF=8,HAT_MINER=9,HAT_WIZARD=10,HAT_CAP=11,HAT_PHONES=12;
-const EYES_NONE=0,EYES_GLASSES=1,EYES_SUN=2,EYES_MONOCLE=3,EYES_HEARTS=4;
+const SL_CAT_HAT=0,SL_CAT_NECK=1,SL_CAT_EYES=2,SL_MOLE_HAT=3,SL_MOLE_NECK=4,SL_MOLE_EYES=5,SL_KAC_BODY=6,SL_KAC_HAT=7,SL_KAC_EYES=8,SL_WALL=9,SL_FLOOR=10,SL_RUG=11,SL_LEFT=12,SL_PIC=13,SL_LIGHTS=14,SL_ROD=15,SL_BAIT=16,SL_MAR_BODY=17,SL_MAR_HAT=18,SL_MAR_EYES=19,SL_MAR_NECK=20,SL_MOLE_BODY=21,SL_KAC_HAND=22,SL_MAR_HAND=23,SL_COUNT=24;
+const HAT_NONE=0,HAT_BOWLER=1,HAT_WINTER=2,HAT_CROWN=3,HAT_TOP=4,HAT_FLOWERS=5,HAT_PARTY=6,HAT_VIKING=7,HAT_CHEF=8,HAT_MINER=9,HAT_WIZARD=10,HAT_CAP=11,HAT_PHONES=12,HAT_BERET=13,HAT_EARS=14,HAT_RIBBON=15,HAT_ROSES=16,HAT_WITCH=17,HAT_TIARA=18,HAT_MUFFS=19,HAT_SANTA=20,HAT_FROG=21,HAT_PROP=22,HAT_BUNNY=23,HAT_SOMBRERO=24,HAT_SHROOM=25,HAT_POT=26,HAT_SWIM=27,HAT_SKI=28,HAT_GRAD=29,HAT_BOW=30;
+const EYES_NONE=0,EYES_GLASSES=1,EYES_SUN=2,EYES_MONOCLE=3,EYES_HEARTS=4,EYES_STACHE=5,EYES_STARS=6,EYES_3D=7;
+const KP_NONE=0,KP_SPOTS=1,KP_STRIPES=2,KP_BELLY=3,KP_EMBLEM=4,KP_BONES=5,KP_PLATE=6,KP_PLAID=7,KP_STARS=8,KP_SEEDS=9,KP_ZIP=10,KP_CUP=11,KP_APRON=12,KP_PRICKLES=13,KP_PAWS=14,KP_VEST=15,KP_SWIM=16;
+const KH_NONE=0,KH_DINO=1,KH_COW=2,KH_SHARK=3,KH_BEE=4,KH_CACTUS=5,KH_BANANA=6,KH_FROG=7,KH_CAT=8;
+const KB_NONE=0,KB_CAPE=1,KB_WINGS=2,KB_TAIL=3;
+const HOLD_NONE=0,HOLD_PERFUME=1,HOLD_SEA=2,HOLD_VANILLA=3,HOLD_ROSE=4,HOLD_NIGHT=5,HOLD_CITRUS=6,HOLD_MATCHA=7,HOLD_BERRY=8,HOLD_COFFEE=9,HOLD_BALLOON=10,HOLD_TEDDY=11,HOLD_PIZZA=12,HOLD_SWORD=13,HOLD_CAMERA=14,HOLD_WAND=15,HOLD_FLOWER=16,HOLD_DUCK=17,HOLD_ICED=18,HOLD_CODE=19,HOLD_SCALES=20,HOLD_RING=21,HOLD_BAG=22;
 const JUNK_KACPER=6;
 const JUNK_CAT=7;
 const FISH_WATER_NAME=[ "STAW", "RZEKA", "JEZIORO", "MORZE", "PRZERĘBEL", "RAFA", "GŁĘBINA", "OKAZJE" ];
@@ -251,7 +255,198 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_ROD,art:3,price:480,name:"złota wędka"},
 {slot:SL_BAIT,art:1,price:10,name:"robaki x5"},
 {slot:SL_BAIT,art:2,price:25,name:"błyszczyk x5"},
-{slot:SL_BAIT,art:3,price:60,name:"magiczna x5"}];
+{slot:SL_BAIT,art:3,price:60,name:"magiczna x5"},
+{slot:SL_MAR_BODY,art:1,price:140,name:"gotycka"},
+{slot:SL_MAR_BODY,art:2,price:170,name:"wampirzyca"},
+{slot:SL_MAR_BODY,art:3,price:95,name:"nocna krata"},
+{slot:SL_MAR_BODY,art:4,price:130,name:"czarny płaszcz"},
+{slot:SL_MAR_BODY,art:5,price:70,name:"szkielet"},
+{slot:SL_MAR_BODY,art:6,price:150,name:"nietoperz"},
+{slot:SL_MAR_BODY,art:7,price:160,name:"aksamit"},
+{slot:SL_MAR_BODY,art:8,price:120,name:"wiedźma"},
+{slot:SL_MAR_BODY,art:9,price:90,name:"wednesday"},
+{slot:SL_MAR_BODY,art:10,price:110,name:"gorset i tiul"},
+{slot:SL_MAR_BODY,art:11,price:180,name:"księżniczka"},
+{slot:SL_MAR_BODY,art:12,price:65,name:"ogrodniczki"},
+{slot:SL_MAR_BODY,art:13,price:55,name:"różowa bluza"},
+{slot:SL_MAR_BODY,art:14,price:100,name:"łyżwiarka"},
+{slot:SL_MAR_BODY,art:15,price:80,name:"marynarka"},
+{slot:SL_MAR_BODY,art:16,price:75,name:"jesienna"},
+{slot:SL_MAR_BODY,art:17,price:120,name:"beżowy płaszcz"},
+{slot:SL_MAR_BODY,art:18,price:190,name:"nocne niebo"},
+{slot:SL_MAR_BODY,art:19,price:160,name:"wróżka"},
+{slot:SL_MAR_BODY,art:20,price:250,name:"kosmonautka"},
+{slot:SL_MAR_BODY,art:21,price:85,name:"kocia piżama"},
+{slot:SL_MAR_BODY,art:22,price:60,name:"jeansowa"},
+{slot:SL_MAR_BODY,art:23,price:70,name:"landrynka"},
+{slot:SL_MAR_BODY,art:24,price:50,name:"serduszkowa"},
+{slot:SL_MAR_BODY,art:25,price:75,name:"różowa puchówka"},
+{slot:SL_MAR_BODY,art:26,price:300,name:"biała suknia"},
+{slot:SL_MAR_HAT,art:0,price:45,name:"beret"},
+{slot:SL_MAR_HAT,art:0,price:55,name:"kocie uszy"},
+{slot:SL_MAR_HAT,art:0,price:35,name:"kokarda"},
+{slot:SL_MAR_HAT,art:0,price:70,name:"czarne róże"},
+{slot:SL_MAR_HAT,art:0,price:80,name:"wiedźma"},
+{slot:SL_MAR_HAT,art:0,price:190,name:"diadem"},
+{slot:SL_MAR_HAT,art:0,price:50,name:"nauszniki"},
+{slot:SL_MAR_HAT,art:0,price:60,name:"wianek"},
+{slot:SL_MAR_HAT,art:0,price:40,name:"mikołaj"},
+{slot:SL_MAR_HAT,art:0,price:45,name:"daszek"},
+{slot:SL_MAR_HAT,art:0,price:90,name:"słuchawki"},
+{slot:SL_MAR_EYES,art:0,price:50,name:"okulary"},
+{slot:SL_MAR_EYES,art:0,price:60,name:"ciemne"},
+{slot:SL_MAR_EYES,art:0,price:85,name:"serduszka"},
+{slot:SL_MAR_NECK,art:0,price:30,name:"szalik"},
+{slot:SL_MAR_NECK,art:0,price:35,name:"muszka"},
+{slot:SL_MAR_NECK,art:0,price:90,name:"medal"},
+{slot:SL_MAR_NECK,art:0,price:150,name:"peleryna"},
+{slot:SL_MOLE_BODY,art:0,price:50,name:"ogrodniczki"},
+{slot:SL_MOLE_BODY,art:0,price:55,name:"marynarz"},
+{slot:SL_MOLE_BODY,art:0,price:120,name:"smoking"},
+{slot:SL_MOLE_BODY,art:0,price:90,name:"pszczoła"},
+{slot:SL_MOLE_BODY,art:0,price:85,name:"biedronka"},
+{slot:SL_MOLE_BODY,art:0,price:160,name:"superkrecik"},
+{slot:SL_MOLE_BODY,art:0,price:75,name:"baletnica"},
+{slot:SL_MOLE_BODY,art:0,price:70,name:"szkielet"},
+{slot:SL_MOLE_BODY,art:0,price:220,name:"kosmonauta"},
+{slot:SL_MOLE_BODY,art:0,price:65,name:"arbuz"},
+{slot:SL_MOLE_BODY,art:0,price:60,name:"hawajska"},
+{slot:SL_MOLE_BODY,art:0,price:70,name:"puchówka"},
+{slot:SL_MOLE_BODY,art:0,price:45,name:"piżama"},
+{slot:SL_MOLE_BODY,art:0,price:140,name:"rycerz"},
+{slot:SL_MOLE_BODY,art:0,price:80,name:"barista matchy"},
+{slot:SL_MOLE_BODY,art:0,price:75,name:"kaktus"},
+{slot:SL_MOLE_HAT,art:0,price:55,name:"kocie uszy"},
+{slot:SL_MOLE_HAT,art:0,price:60,name:"żabka"},
+{slot:SL_MOLE_HAT,art:0,price:70,name:"śmigiełko"},
+{slot:SL_MOLE_HAT,art:0,price:55,name:"królik"},
+{slot:SL_MOLE_HAT,art:0,price:80,name:"sombrero"},
+{slot:SL_MOLE_HAT,art:0,price:75,name:"muchomor"},
+{slot:SL_MOLE_HAT,art:0,price:35,name:"garnek"},
+{slot:SL_MOLE_HAT,art:0,price:80,name:"wiedźma"},
+{slot:SL_MOLE_HAT,art:0,price:90,name:"wiking"},
+{slot:SL_MOLE_HAT,art:0,price:45,name:"beret"},
+{slot:SL_MOLE_HAT,art:0,price:90,name:"słuchawki"},
+{slot:SL_MOLE_HAT,art:0,price:35,name:"kokarda"},
+{slot:SL_MOLE_EYES,art:0,price:65,name:"wąsy"},
+{slot:SL_MOLE_EYES,art:0,price:80,name:"gwiazdy"},
+{slot:SL_MOLE_EYES,art:0,price:55,name:"3D"},
+{slot:SL_MOLE_EYES,art:0,price:70,name:"monokl"},
+{slot:SL_MOLE_NECK,art:0,price:90,name:"medal"},
+{slot:SL_MOLE_NECK,art:0,price:35,name:"bandana"},
+{slot:SL_KAC_HAT,art:HAT_EARS,price:55,name:"kocie uszka"},
+{slot:SL_KAC_BODY,art:7,price:120,name:"dinozaur"},
+{slot:SL_KAC_BODY,art:8,price:110,name:"krowa"},
+{slot:SL_KAC_BODY,art:9,price:130,name:"rekin"},
+{slot:SL_KAC_BODY,art:10,price:110,name:"pszczoła"},
+{slot:SL_KAC_BODY,art:11,price:95,name:"kaktus"},
+{slot:SL_KAC_BODY,art:12,price:100,name:"banan"},
+{slot:SL_KAC_BODY,art:13,price:105,name:"żaba"},
+{slot:SL_KAC_BODY,art:14,price:125,name:"czarny kot"},
+{slot:SL_KAC_BODY,art:15,price:60,name:"arbuz"},
+{slot:SL_KAC_BODY,art:16,price:160,name:"superbohater"},
+{slot:SL_KAC_BODY,art:17,price:140,name:"czarodziej"},
+{slot:SL_KAC_BODY,art:18,price:170,name:"wampir"},
+{slot:SL_KAC_BODY,art:19,price:180,name:"rycerz"},
+{slot:SL_KAC_BODY,art:20,price:70,name:"szkielet"},
+{slot:SL_KAC_BODY,art:21,price:55,name:"marynarz"},
+{slot:SL_KAC_BODY,art:22,price:60,name:"flanela"},
+{slot:SL_KAC_BODY,art:23,price:130,name:"skórzana"},
+{slot:SL_KAC_BODY,art:24,price:65,name:"fan matchy"},
+{slot:SL_KAC_BODY,art:25,price:90,name:"perfumiarz"},
+{slot:SL_KAC_HAT,art:HAT_FROG,price:60,name:"żabka"},
+{slot:SL_KAC_HAT,art:HAT_BUNNY,price:55,name:"królik"},
+{slot:SL_KAC_HAT,art:HAT_PROP,price:70,name:"śmigiełko"},
+{slot:SL_KAC_HAT,art:HAT_SOMBRERO,price:80,name:"sombrero"},
+{slot:SL_KAC_HAT,art:HAT_SHROOM,price:75,name:"muchomor"},
+{slot:SL_KAC_HAT,art:HAT_POT,price:35,name:"garnek"},
+{slot:SL_KAC_HAT,art:HAT_VIKING,price:90,name:"wiking"},
+{slot:SL_KAC_HAT,art:HAT_WIZARD,price:110,name:"czarodziej"},
+{slot:SL_KAC_HAT,art:HAT_TOP,price:80,name:"cylinder"},
+{slot:SL_KAC_HAT,art:HAT_SANTA,price:40,name:"mikołaj"},
+{slot:SL_KAC_HAT,art:HAT_FLOWERS,price:60,name:"wianek"},
+{slot:SL_KAC_HAT,art:HAT_PARTY,price:30,name:"imprezowa"},
+{slot:SL_KAC_EYES,art:EYES_STACHE,price:65,name:"wąsy"},
+{slot:SL_KAC_EYES,art:EYES_STARS,price:80,name:"gwiazdy"},
+{slot:SL_KAC_EYES,art:EYES_3D,price:55,name:"3D"},
+{slot:SL_KAC_EYES,art:EYES_MONOCLE,price:70,name:"monokl"},
+{slot:SL_KAC_HAND,art:HOLD_PERFUME,price:150,name:"jej ulubiony zapach"},
+{slot:SL_KAC_HAND,art:HOLD_SEA,price:90,name:"perfumy: morze"},
+{slot:SL_KAC_HAND,art:HOLD_VANILLA,price:90,name:"perfumy: wanilia"},
+{slot:SL_KAC_HAND,art:HOLD_ROSE,price:95,name:"perfumy: róża"},
+{slot:SL_KAC_HAND,art:HOLD_NIGHT,price:120,name:"perfumy: noc"},
+{slot:SL_KAC_HAND,art:HOLD_CITRUS,price:85,name:"perfumy: cytrus"},
+{slot:SL_KAC_HAND,art:HOLD_MATCHA,price:45,name:"matcha"},
+{slot:SL_KAC_HAND,art:HOLD_COFFEE,price:35,name:"kawa"},
+{slot:SL_KAC_HAND,art:HOLD_PIZZA,price:40,name:"pizza"},
+{slot:SL_KAC_HAND,art:HOLD_SWORD,price:110,name:"miecz"},
+{slot:SL_KAC_HAND,art:HOLD_CAMERA,price:85,name:"aparat"},
+{slot:SL_KAC_HAND,art:HOLD_DUCK,price:50,name:"kaczuszka"},
+{slot:SL_MAR_HAND,art:0,price:45,name:"matcha"},
+{slot:SL_MAR_HAND,art:0,price:55,name:"matcha z truskawką"},
+{slot:SL_MAR_HAND,art:0,price:40,name:"balonik"},
+{slot:SL_MAR_HAND,art:0,price:70,name:"miś"},
+{slot:SL_MAR_HAND,art:0,price:35,name:"róża"},
+{slot:SL_MAR_HAND,art:0,price:85,name:"różdżka"},
+{slot:SL_MAR_HAND,art:0,price:85,name:"aparat"},
+{slot:SL_MAR_BODY,art:27,price:75,name:"matcha"},
+{slot:SL_MAR_BODY,art:28,price:110,name:"pszczółka"},
+{slot:SL_MAR_BODY,art:29,price:90,name:"krówka"},
+{slot:SL_MAR_HAT,art:0,price:60,name:"żabka"},
+{slot:SL_MAR_HAT,art:0,price:55,name:"królik"},
+{slot:SL_MAR_HAT,art:0,price:75,name:"muchomor"},
+{slot:SL_MAR_EYES,art:0,price:80,name:"gwiazdy"},
+{slot:SL_PIC,art:6,price:130,name:"półka z perfumami"},
+{slot:SL_MAR_BODY,art:30,price:95,name:"beżowy komplet"},
+{slot:SL_MAR_BODY,art:31,price:65,name:"clean girl"},
+{slot:SL_MAR_BODY,art:32,price:110,name:"oversize marynarka"},
+{slot:SL_MAR_BODY,art:33,price:85,name:"kamizelka i legginsy"},
+{slot:SL_MAR_BODY,art:34,price:120,name:"coquette"},
+{slot:SL_MAR_BODY,art:35,price:70,name:"pilates"},
+{slot:SL_MAR_BODY,art:36,price:80,name:"różowy dres"},
+{slot:SL_MAR_BODY,art:37,price:90,name:"soft girl"},
+{slot:SL_MAR_BODY,art:38,price:180,name:"satynowa"},
+{slot:SL_MAR_BODY,art:39,price:75,name:"tenisowa"},
+{slot:SL_MAR_BODY,art:40,price:85,name:"y2k"},
+{slot:SL_MAR_BODY,art:41,price:260,name:"szmaragdowy bal"},
+{slot:SL_MAR_BODY,art:42,price:80,name:"pumpkin spice"},
+{slot:SL_MAR_BODY,art:43,price:60,name:"na basen"},
+{slot:SL_MAR_BODY,art:44,price:60,name:"basen w paski"},
+{slot:SL_MAR_BODY,art:45,price:65,name:"basen w kwiaty"},
+{slot:SL_MAR_BODY,art:46,price:90,name:"pianka surferska"},
+{slot:SL_MAR_BODY,art:47,price:70,name:"plażowa sukienka"},
+{slot:SL_MAR_BODY,art:48,price:45,name:"szlafrok po basenie"},
+{slot:SL_MAR_BODY,art:49,price:95,name:"polar i plecak"},
+{slot:SL_MAR_BODY,art:50,price:120,name:"na szlak"},
+{slot:SL_MAR_BODY,art:51,price:140,name:"na narty"},
+{slot:SL_MAR_BODY,art:52,price:90,name:"norweski sweter"},
+{slot:SL_MAR_BODY,art:53,price:110,name:"góralka"},
+{slot:SL_MAR_BODY,art:54,price:115,name:"liliowa puchówka"},
+{slot:SL_MAR_BODY,art:55,price:130,name:"garsonka"},
+{slot:SL_MAR_BODY,art:56,price:150,name:"czarny garnitur"},
+{slot:SL_MAR_BODY,art:57,price:150,name:"beżowy garnitur"},
+{slot:SL_MAR_BODY,art:58,price:160,name:"bordowy garnitur"},
+{slot:SL_MAR_BODY,art:59,price:250,name:"toga adwokacka"},
+{slot:SL_MAR_BODY,art:60,price:300,name:"toga sędziowska"},
+{slot:SL_MAR_BODY,art:61,price:110,name:"mała czarna"},
+{slot:SL_MAR_BODY,art:62,price:85,name:"na praktyki"},
+{slot:SL_MAR_HAT,art:0,price:40,name:"wielka kokarda"},
+{slot:SL_MAR_HAT,art:0,price:30,name:"czepek i okularki"},
+{slot:SL_MAR_HAT,art:0,price:75,name:"czapka i gogle"},
+{slot:SL_MAR_HAT,art:0,price:120,name:"dyplomowana"},
+{slot:SL_MAR_HAT,art:0,price:40,name:"zimowa czapka"},
+{slot:SL_MAR_HAND,art:0,price:40,name:"mrożona kawa"},
+{slot:SL_MAR_HAND,art:0,price:95,name:"torebka"},
+{slot:SL_MAR_HAND,art:0,price:60,name:"kodeks cywilny"},
+{slot:SL_MAR_HAND,art:0,price:90,name:"waga Temidy"},
+{slot:SL_MAR_HAND,art:0,price:45,name:"koło do pływania"},
+{slot:SL_KAC_BODY,art:26,price:55,name:"na basen"},
+{slot:SL_KAC_BODY,art:27,price:90,name:"na szlak"},
+{slot:SL_KAC_HAT,art:HAT_SKI,price:75,name:"czapka i gogle"},
+{slot:SL_KAC_HAT,art:HAT_SWIM,price:30,name:"czepek i okularki"}];
+const KACPER_OUTFITS=[{pattern:KP_BELLY,hood:KH_DINO,back:KB_TAIL,top:0x4D49,trim:0xCF0F,pants:0x4D49,shoes:0x33A6},{pattern:KP_SPOTS,hood:KH_COW,back:KB_TAIL,top:0xFFFF,trim:0x2104,pants:0xFFFF,shoes:0x4208},{pattern:KP_BELLY,hood:KH_SHARK,back:KB_NONE,top:0x5C76,trim:0xFFFF,pants:0x5C76,shoes:0x4371},{pattern:KP_STRIPES,hood:KH_BEE,back:KB_WINGS,top:0xFE40,trim:0x2104,pants:0x2104,shoes:0x2104},{pattern:KP_PRICKLES,hood:KH_CACTUS,back:KB_NONE,top:0x3D0A,trim:0xCFF3,pants:0x3D0A,shoes:0xC3A6},{pattern:KP_NONE,hood:KH_BANANA,back:KB_NONE,top:0xFF08,trim:0xD5E4,pants:0xFF08,shoes:0x8A64},{pattern:KP_BELLY,hood:KH_FROG,back:KB_NONE,top:0x6E69,trim:0xDFF2,pants:0x6E69,shoes:0x4D05},{pattern:KP_PAWS,hood:KH_CAT,back:KB_TAIL,top:0x4208,trim:0xFDB6,pants:0x4208,shoes:0x2104},{pattern:KP_SEEDS,hood:KH_NONE,back:KB_NONE,top:0xE8E8,trim:0x2104,pants:0x3D08,shoes:0xFFFF},{pattern:KP_EMBLEM,hood:KH_NONE,back:KB_CAPE,top:0x1A97,trim:0xF800,pants:0x1A97,shoes:0xF800},{pattern:KP_STARS,hood:KH_NONE,back:KB_CAPE,top:0x4013,trim:0xFEA0,pants:0x4013,shoes:0x2104},{pattern:KP_VEST,hood:KH_NONE,back:KB_CAPE,top:0xFFFF,trim:0x9003,pants:0x2104,shoes:0x2104},{pattern:KP_PLATE,hood:KH_NONE,back:KB_NONE,top:0xBDF7,trim:0x7BEF,pants:0x9CF3,shoes:0x7BEF},{pattern:KP_BONES,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xFFFF,pants:0x2104,shoes:0xFFFF},{pattern:KP_STRIPES,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x1A92,pants:0x3186,shoes:0x5A27},{pattern:KP_PLAID,hood:KH_NONE,back:KB_NONE,top:0xB945,trim:0x2104,pants:0x3A6E,shoes:0xC3A6},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xC618,pants:0x3A6E,shoes:0x2104},{pattern:KP_CUP,hood:KH_NONE,back:KB_NONE,top:0xA5EF,trim:0x6C89,pants:0xEF5C,shoes:0xFFFF},{pattern:KP_APRON,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x3B2B,pants:0x3186,shoes:0x2104},{pattern:KP_SWIM,hood:KH_NONE,back:KB_NONE,top:0x5E9B,trim:0xFFFF,pants:0xFB20,shoes:0x1A92},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0xFB20,trim:0x2104,pants:0x4A49,shoes:0x8A64}];
+const KACPER_WEIRD_FIRST=7;
+const WEAR_SPOTS=[ [ -17, 62 ], [ 15, 57 ], [ -3, 48 ], [ -19, 41 ], [ 18, 38 ], [ 4, 34 ], [ 5, 65 ], [ -10, 55 ], [ 10, 46 ] ];
 let kacperClipOn=false;const kacperClip=[0,0,0,0];let sideCatDir=1;const lookLevel=1;
 function fishFits(f, when) {
   let part = f.when & 15;
@@ -720,7 +915,7 @@ function drawFishingScene() {
     let rar = FISH_KINDS[fishing.id].rar;
     g.fillRoundRect(276, 62, 32, 308, 13, TFT_WHITE);
     g.fillRoundRect(280, 66, 24, 300, 10, 0x2A8F);
-    let half = fishBarHalf(rar, fishRodLevel());
+    let half = fishBarHalf(rar, fishFightRod());
     let cy = 366 - Math.trunc(fishing.barPos * 300), hh = Math.trunc(half * 300);
     g.fillRoundRect(281, cy - hh, 22, hh * 2, 7, fishing.inside ? 0x5FEA : 0x3CA8);
     drawFish(292, 366 - fishing.fishPos * 300, 0.3, 1, fishing.id, false);
@@ -823,6 +1018,142 @@ function drawHatArt(art, x, y, u) {
       g.fillCircle(X(0.1), Y(0.45), L(0.24), TFT_WHITE);
       drawMiniHeart(X(0.1), Y(0.45), Math.max(2, L(0.15)), 0xF800);
       break;
+    case HAT_BERET:
+      g.fillEllipse(X(-0.12), Y(0.36), L(1.1), L(0.44), 0xB003);
+      g.fillEllipse(X(-0.3), Y(0.48), L(0.6), L(0.22), 0xD9A7);
+      g.fillRect(X(0.0), Y(0.95), L(0.09), L(0.22), 0xB003);
+      g.fillRoundRect(X(-0.86), Y(0.14), L(1.72), L(0.2), L(0.1), 0x8002);
+      break;
+    case HAT_EARS:
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillTriangle(X(s * 0.24), Y(0.62), X(s * 0.92), Y(0.28), X(s * 0.82), Y(1.2), 0x2104);
+        g.fillTriangle(X(s * 0.4), Y(0.6), X(s * 0.8), Y(0.4), X(s * 0.75), Y(0.98), 0xFC97);
+      }
+      for (let i = 0; i <= 12; i++) g.fillCircle(X(Math.cos(i * Math.PI / 12) * 1.0), Y(Math.sin(i * Math.PI / 12) * 0.62), L(0.07), 0x2104);
+      break;
+    case HAT_RIBBON:
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillTriangle(X(0.45), Y(0.62), X(0.45 + s * 0.62), Y(1.0), X(0.45 + s * 0.62), Y(0.3), 0xF810);
+        g.fillTriangle(X(0.45), Y(0.6), X(0.45 + s * 0.18), Y(0.05), X(0.45 + s * 0.42), Y(0.12), 0xD00C);
+      }
+      g.fillCircle(X(0.45), Y(0.62), L(0.17), 0xFDB6);
+      break;
+    case HAT_ROSES:
+      for (let i = 0; i < 9; i++) g.fillCircle(X(-1.0 + i * 0.25), Y(0.16 + 0.24 * Math.sin((i + 0.5) / 9.0 * Math.PI)), L(0.15), 0x2A25);
+      for (let i = 0; i < 7; i++) {
+        let px = X(-0.93 + i * 0.31), py = Y(0.16 + 0.28 * Math.sin((i + 0.5) / 7.0 * Math.PI));
+        let c = i % 2 ? 0x8005 : 0x2104;
+        g.fillCircle(px, py, L(0.23), c);
+        g.fillCircle(px, py, L(0.15), mixColor(c, TFT_WHITE, 0.22));
+        g.fillCircle(px + L(0.03), py, L(0.09), c);
+      }
+      break;
+    case HAT_WITCH:
+      g.fillTriangle(X(-0.7), Y(0.05), X(0.7), Y(0.05), X(0.34), Y(1.75), 0x2104);
+      g.fillTriangle(X(0.02), Y(1.3), X(0.34), Y(1.75), X(0.86), Y(1.5), 0x2104);
+      g.fillEllipse(X(0), Y(0.04), L(1.32), L(0.22), 0x2104);
+      g.fillRect(X(-0.6), Y(0.36), L(1.2), L(0.2), 0x7013);
+      g.fillRect(X(-0.14), Y(0.4), L(0.28), L(0.28), 0xFEA0);
+      g.fillRect(X(-0.06), Y(0.32), L(0.12), L(0.12), 0x7013);
+      break;
+    case HAT_TIARA:
+      for (let i = 0; i <= 14; i++) g.fillCircle(X(Math.cos(i * Math.PI / 14) * 0.92), Y(0.08 + Math.sin(i * Math.PI / 14) * 0.32), L(0.07), 0xDEFB);
+      for (let i = -2; i <= 2; i++) {
+        let top = 0.86 - Math.abs(i) * 0.16;
+        g.fillTriangle(X(i * 0.3 - 0.13), Y(0.34), X(i * 0.3 + 0.13), Y(0.34), X(i * 0.34), Y(top), 0xDEFB);
+        g.fillCircle(X(i * 0.34), Y(top), L(0.09), i % 2 ? 0x9E7F : 0xF810);
+      }
+      drawTwinkle(X(0), Y(0.9), L(0.1 + animLoop(1.4, 0.0) * 0.3), TFT_WHITE);
+      break;
+    case HAT_MUFFS:
+      for (let i = 0; i <= 10; i++) g.fillCircle(X(Math.cos(i * Math.PI / 10) * 1.1), Y(Math.sin(i * Math.PI / 10) * 1.05 + 0.1), L(0.08), 0xFDB6);
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillCircle(X(s * 1.08), Y(-0.3), L(0.4), 0xFDB6);
+        g.fillCircle(X(s * 1.08), Y(-0.3), L(0.27), 0xFEDB);
+      }
+      break;
+    case HAT_SANTA:
+      g.fillTriangle(X(-0.86), Y(0.1), X(0.86), Y(0.1), X(0.5), Y(1.35), 0xC8A4);
+      g.fillTriangle(X(0.1), Y(1.0), X(0.5), Y(1.35), X(1.12), Y(0.6), 0xC8A4);
+      g.fillCircle(X(1.12), Y(0.56), L(0.23), TFT_WHITE);
+      g.fillRoundRect(X(-1.0), Y(0.26), L(2.0), L(0.38), L(0.17), TFT_WHITE);
+      break;
+    case HAT_FROG:
+      g.fillEllipse(X(0), Y(0.42), L(1.08), L(0.6), 0x6E69);
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillCircle(X(s * 0.56), Y(0.98), L(0.38), 0x6E69);
+        g.fillCircle(X(s * 0.56), Y(1.0), L(0.25), TFT_WHITE);
+        g.fillCircle(X(s * 0.52), Y(1.0), L(0.13), TFT_BLACK);
+        g.fillCircle(X(s * 0.72), Y(0.36), L(0.14), 0xFC97);
+      }
+      for (let i = 0; i <= 8; i++) g.fillCircle(X(-0.4 + i * 0.1), Y(0.36 - 0.12 * Math.sin(i / 8.0 * Math.PI)), L(0.045), 0x2A84);
+      break;
+    case HAT_PROP: {
+      for (let i = 0; i < 4; i++) g.fillEllipse(X(-0.66 + i * 0.44), Y(0.4), L(0.36), L(0.52), i % 2 ? 0xFFE0 : (i ? 0x1C9F : 0xF800));
+      g.fillRoundRect(X(-1.0), Y(0.24), L(2.0), L(0.24), L(0.1), 0x1C9F);
+      g.fillRect(X(-0.05), Y(1.25), L(0.1), L(0.4), 0x8410);
+      let turn = Math.cos(animSeconds() * 14);
+      g.fillEllipse(X(turn * 0.4), Y(1.26), Math.max(1, L(Math.abs(turn) * 0.42)), L(0.1), 0xF800);
+      g.fillEllipse(X(-turn * 0.4), Y(1.26), Math.max(1, L(Math.abs(turn) * 0.42)), L(0.1), 0x05E0);
+      break;
+    }
+    case HAT_BUNNY:
+      for (let s = -1; s <= 1; s += 2) {
+        let bend = animWave(2.3, 0.06) * s;
+        g.fillEllipse(X(s * 0.45 + bend), Y(1.15), L(0.27), L(0.82), 0xEF7D);
+        g.fillEllipse(X(s * 0.45 + bend), Y(1.1), L(0.14), L(0.6), 0xFC97);
+      }
+      for (let i = 0; i <= 12; i++) g.fillCircle(X(Math.cos(i * Math.PI / 12) * 1.0), Y(Math.sin(i * Math.PI / 12) * 0.5), L(0.08), 0xEF7D);
+      break;
+    case HAT_SOMBRERO:
+      g.fillEllipse(X(0), Y(0.18), L(1.7), L(0.38), 0xE5CC);
+      g.fillEllipse(X(0), Y(0.26), L(1.5), L(0.26), 0xCCA8);
+      g.fillRoundRect(X(-0.6), Y(1.12), L(1.2), L(0.98), L(0.42), 0xE5CC);
+      g.fillRect(X(-0.6), Y(0.5), L(1.2), L(0.2), 0xE8E4);
+      for (let i = 0; i < 9; i++) g.fillCircle(X(-1.56 + i * 0.39), Y(0.12 - 0.2 * Math.sin(i / 8.0 * Math.PI)), L(0.09), i % 2 ? 0x05B6 : 0xF810);
+      break;
+    case HAT_SHROOM:
+      g.fillEllipse(X(0), Y(0.5), L(1.36), L(0.72), 0xE0C3);
+      g.fillRoundRect(X(-1.2), Y(0.12), L(2.4), L(0.2), L(0.1), 0xFF9A);
+      for (let i = 0; i < 5; i++) g.fillEllipse(X(-0.92 + i * 0.46), Y(i % 2 ? 0.9 : 0.5), L(0.18), L(0.14), TFT_WHITE);
+      break;
+    case HAT_POT:
+      g.fillRoundRect(X(-0.92), Y(1.0), L(1.84), L(0.96), L(0.14), 0xAD75);
+      g.fillRect(X(-0.7), Y(0.9), L(0.16), L(0.7), 0xDEFB);
+      g.fillRoundRect(X(-1.04), Y(0.2), L(2.08), L(0.2), L(0.08), 0x7BEF);
+      g.fillRoundRect(X(0.88), Y(0.66), L(1.0), L(0.17), L(0.08), 0x4208);
+      break;
+    case HAT_BOW:
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillTriangle(X(0), Y(0.86), X(s * 0.86), Y(1.36), X(s * 0.86), Y(0.42), 0xFDB9);
+        g.fillTriangle(X(0), Y(0.84), X(s * 0.24), Y(-0.2), X(s * 0.66), Y(-0.04), 0xFC97);
+        g.fillTriangle(X(0), Y(0.86), X(s * 0.6), Y(1.06), X(s * 0.6), Y(0.7), 0xFC97);
+      }
+      g.fillCircle(X(0), Y(0.86), L(0.2), 0xF9B0);
+      break;
+    case HAT_SWIM:
+      g.fillEllipse(X(0), Y(0.4), L(1.08), L(0.72), 0x1C9F);
+      g.fillRect(X(-1.02), Y(0.3), L(2.04), L(0.12), TFT_WHITE);
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillEllipse(X(s * 0.4), Y(0.62), L(0.34), L(0.22), 0x2104);
+        g.fillEllipse(X(s * 0.4), Y(0.62), L(0.24), L(0.14), 0x5E9B);
+      }
+      break;
+    case HAT_SKI:
+      g.fillEllipse(X(0), Y(0.5), L(1.08), L(0.72), 0xF9B4);
+      for (let i = 0; i < 5; i++) g.fillTriangle(X(-0.9 + i * 0.45 - 0.16), Y(0.78), X(-0.9 + i * 0.45 + 0.16), Y(0.78), X(-0.9 + i * 0.45), Y(1.0), TFT_WHITE);
+      g.fillCircle(X(0), Y(1.24), L(0.26), 0xFDB6);
+      g.fillRoundRect(X(-0.98), Y(0.66), L(1.96), L(0.6), L(0.22), 0x2104);
+      g.fillRoundRect(X(-0.84), Y(0.56), L(1.68), L(0.4), L(0.16), 0xFC20);
+      g.fillRoundRect(X(-0.7), Y(0.5), L(0.6), L(0.12), L(0.05), 0xFF52);
+      break;
+    case HAT_GRAD:
+      g.fillRoundRect(X(-0.72), Y(0.62), L(1.44), L(0.6), L(0.14), 0x2104);
+      g.fillTriangle(X(-1.35), Y(0.8), X(1.35), Y(0.8), X(0), Y(1.3), 0x31A6);
+      g.fillTriangle(X(-1.35), Y(0.8), X(1.35), Y(0.8), X(0), Y(0.36), 0x31A6);
+      g.fillRect(X(1.0), Y(0.82), L(0.07), L(0.7), 0xFEA0);
+      g.fillCircle(X(1.03), Y(0.12), L(0.12), 0xFEA0);
+      break;
     default:
       for (let i = 0; i <= 10; i++) {
         let a = Math.PI + i * Math.PI / 10.0;
@@ -850,12 +1181,26 @@ function drawEyesArt(art, x, y, dx, r) {
     } else if (art == EYES_HEARTS) {
       drawMiniHeart(ex, ey, radius + 1, 0xF800);
       g.fillCircle(ex - radius / 3, ey - radius / 3, Math.max(1, radius / 5), 0xFDB6);
+    } else if (art == EYES_STACHE) {
+      for (let k = 0; k < Math.max(1, radius / 5 + 1); k++) g.drawCircle(ex, ey, radius - k, 0x2104);
+      g.fillEllipse(Math.trunc(x + s * r * 0.75), Math.trunc(y + r * 1.75), Math.max(1, Math.trunc(r * 0.95)), Math.max(1, Math.trunc(r * 0.42)), 0x4A24);
+      if (s > 0) g.fillEllipse(x, Math.trunc(y + r * 0.85), Math.max(1, Math.trunc(r * 0.5)), Math.max(1, Math.trunc(r * 0.65)), 0xFDB2);
+    } else if (art == EYES_STARS) {
+      g.fillCircle(ex, ey, radius, 0xFEA0);
+      for (let i = 0; i < 5; i++) {
+        let a = i * 1.2566 - 1.5708;
+        g.fillTriangle(Math.trunc(ex + Math.cos(a) * r * 1.55), Math.trunc(ey + Math.sin(a) * r * 1.55), Math.trunc(ex + Math.cos(a - 0.6) * r * 0.8), Math.trunc(ey + Math.sin(a - 0.6) * r * 0.8), Math.trunc(ex + Math.cos(a + 0.6) * r * 0.8), Math.trunc(ey + Math.sin(a + 0.6) * r * 0.8), 0xFEA0);
+      }
+      g.fillCircle(ex, ey, Math.max(1, radius / 2), 0xF810);
+    } else if (art == EYES_3D) {
+      g.fillRect(ex - radius - 1, ey - Math.trunc(r * 0.9), radius * 2 + 2, Math.max(2, Math.trunc(r * 1.8)), TFT_WHITE);
+      g.fillRect(ex - radius + 1, ey - Math.trunc(r * 0.55), Math.max(1, radius * 2 - 2), Math.max(1, Math.trunc(r * 1.1)), s < 0 ? 0xF800 : 0x05DF);
     } else if (s > 0) {
       for (let k = 0; k < 2; k++) g.drawCircle(ex, ey, radius - k, 0xFEA0);
       g.drawLine(ex + radius, ey, ex + radius + 2, ey + radius * 2, 0xFEA0);
     }
   }
-  if (art != EYES_MONOCLE) g.fillRect(Math.trunc(x - dx + r) - 1, y - 2, Math.max(2, Math.trunc(dx * 2 - r * 2) + 2), Math.max(1, Math.trunc(r * 0.25)), art == EYES_HEARTS ? 0xC800 : 0x2104);
+  if (art != EYES_MONOCLE) g.fillRect(Math.trunc(x - dx + r) - 1, y - 2, Math.max(2, Math.trunc(dx * 2 - r * 2) + 2), Math.max(1, Math.trunc(r * 0.25)), art == EYES_HEARTS ? 0xC800 : (art == EYES_STARS ? 0xFEA0 : (art == EYES_3D ? 0xFFFF : 0x2104)));
 }
 
 function drawKacper(x, foot, k, o) {
@@ -880,6 +1225,8 @@ function drawKacper(x, foot, k, o) {
     case 16: top = 0xFBB4; trim = 0xE2CF; break;
     default: break;
   }
+  const odd = outfit >= 10 + KACPER_WEIRD_FIRST ? KACPER_OUTFITS[outfit - 10 - KACPER_WEIRD_FIRST] : null;
+  if (odd) { top = odd.top; trim = odd.trim; pants = odd.pants; shoes = odd.shoes; }
 
   if (kacperClipOn) g.setClipRect(kacperClip[0], kacperClip[1], kacperClip[2], kacperClip[3]);
   let X = (v) => { return x + v * k; };
@@ -898,9 +1245,24 @@ function drawKacper(x, foot, k, o) {
   };
   let R = (a, b, w, h, r, c) => { g.fillRoundRect(Math.round(X(a)), Math.round(Y(b)), N(w), N(h), N(r), c); };
 
+  if (odd && odd.back == KB_CAPE) {
+    let flap = animWave(2.1, 3.0);
+    let cape = odd.trim == 0xFEA0 ? 0x2809 : odd.trim;
+    T(-20, 74, 20, 74, -42 + flap, 14, cape);
+    T(20, 74, -42 + flap, 14, 42 + flap, 14, cape);
+  } else if (odd && odd.back == KB_WINGS) {
+    let up = Math.sin(animSeconds() * 14) * 3;
+    for (let s = -1; s <= 1; s += 2) { E(s * 40, 66 + up, 20, 13, 0xDFDF); E(s * 36, 48 - up, 14, 9, 0xEFFF); }
+  } else if (odd && odd.back == KB_TAIL) {
+    let wag = Math.sin(animSeconds() * 4) * 5;
+    L(14, 30, 36, 24 + wag * 0.4, odd.hood == KH_DINO ? 7 : 3, odd.hood == KH_DINO ? top : 0x2104);
+    L(36, 24 + wag * 0.4, 46, 38 + wag, odd.hood == KH_DINO ? 4 : 3, odd.hood == KH_DINO ? top : 0x2104);
+  }
+
   // Nogi i buty
   R(-19, 34, 17, 30, 5, pants);
   R(2, 34, 17, 30, 5, pants);
+  if (odd && odd.pattern == KP_SWIM) for (let s = 0; s < 2; s++) R(s ? 3.5 : -17.5, 20, 14, 16, 4, SKIN);
   E(-12, 4, 13, 6, shoes);
   E(12, 4, 13, 6, shoes);
   if (shoes == TFT_WHITE) {
@@ -963,6 +1325,49 @@ function drawKacper(x, foot, k, o) {
     T(-9, 53, 9, 53, 0, 42, 0xF800);
   }
 
+  if (odd) switch (odd.pattern) {
+    case KP_SPOTS: for (let i = 0; i < 7; i++) E(WEAR_SPOTS[i][0], WEAR_SPOTS[i][1], 6 - i % 3, 4.6, trim); break;
+    case KP_STRIPES: for (let i = 0; i < 4; i++) L(-22, 64 - i * 9, 22, 64 - i * 9, 2.2, trim); break;
+    case KP_BELLY: E(0, 46, 16, 18, trim); if (odd.hood == KH_DINO) for (let i = 0; i < 3; i++) L(-11, 54 - i * 8, 11, 54 - i * 8, 0.7, top); break;
+    case KP_EMBLEM: E(0, 53, 12, 11, 0xFEA0); drawMiniHeart(X(0), Y(53), N(8), 0xF800); R(-25, 34, 50, 6, 2, 0xFEA0); break;
+    case KP_BONES:
+      L(0, 66, 0, 34, 1.7, trim);
+      for (let i = 0; i < 4; i++) for (let s = -1; s <= 1; s += 2) L(0, 63 - i * 7, s * (16 - i), 60 - i * 7, 1.5, trim);
+      for (let s = -1; s <= 1; s += 2) L(s * 11, 28, s * 11, 11, 1.5, trim);
+      break;
+    case KP_PLATE:
+      L(0, 70, 0, 30, 0.9, trim); L(-24, 48, 24, 48, 0.9, trim);
+      for (let s = -1; s <= 1; s += 2) { E(s * 25, 66, 10, 7, 0xDEFB); E(s * 14, 60, 1.6, 1.6, trim); E(s * 14, 38, 1.6, 1.6, trim); }
+      drawMiniHeart(X(0), Y(57), N(6), 0xF800);
+      break;
+    case KP_PLAID:
+      for (let i = 0; i < 4; i++) { L(-24, 64 - i * 10, 24, 64 - i * 10, 1.6, trim); L(-18 + i * 12, 70, -18 + i * 12, 30, 1.6, trim); }
+      for (let i = 0; i < 3; i++) L(-24, 59 - i * 10, 24, 59 - i * 10, 0.6, 0xFEA0);
+      T(-10, 73, 10, 73, 0, 58, TFT_WHITE);
+      break;
+    case KP_STARS: for (let i = 0; i < 9; i++) drawTwinkle(X(WEAR_SPOTS[i][0]), Y(WEAR_SPOTS[i][1]), N(1.6 + animLoop(1.7, i * 0.11) * 3), trim); break;
+    case KP_SEEDS: R(-26, 36, 52, 9, 4, 0x3D08); L(-24, 38, 24, 38, 1.4, 0xDFF2); for (let i = 0; i < 8; i++) E(-21 + i * 6, i % 2 ? 47 : 60, 1.4, 2.6, trim); break;
+    case KP_ZIP:
+      L(0, 72, 0, 28, 1.1, trim); L(-17, 50, -8, 47, 0.9, trim); L(17, 50, 8, 47, 0.9, trim);
+      for (let s = -1; s <= 1; s += 2) T(s * 2, 73, s * 17, 74, s * 6, 57, 0x4A69);
+      break;
+    case KP_SWIM: for (let i = 0; i < 2; i++) L(-24, 56 - i * 6, 24, 56 - i * 6, 1.3, trim); L(-18, 27, -4, 27, 1, trim); L(4, 27, 18, 27, 1, trim); break;
+    case KP_CUP: drawMatchaCup(X(0), Y(38), 0.9 * k, false); break;
+    case KP_APRON: R(-18, 60, 36, 33, 4, trim); L(-13, 60, -11, 73, 1.4, trim); L(13, 60, 11, 73, 1.4, trim); drawPerfume(HOLD_PERFUME, X(0), Y(36), 0.6 * k); break;
+    case KP_PRICKLES: for (let i = 0; i < 9; i++) { let a = WEAR_SPOTS[i][0], b = WEAR_SPOTS[i][1]; L(a, b, a - 2.5, b + 3.5, 0.6, trim); L(a, b, a + 2.5, b + 3.5, 0.6, trim); } break;
+    case KP_PAWS:
+      E(0, 45, 14, 15, 0x8C71);
+      for (let s = -1; s <= 1; s += 2) E(s * 13, 8, 4, 3, trim);
+      drawMiniHeart(X(0), Y(48), N(4), trim);
+      break;
+    case KP_VEST:
+      T(-24, 72, -6, 72, -8, 30, 0x2104); T(24, 72, 6, 72, 8, 30, 0x2104); R(-25, 66, 13, 36, 4, 0x2104); R(12, 66, 13, 36, 4, 0x2104);
+      T(0, 66, -8, 71, -8, 61, trim); T(0, 66, 8, 71, 8, 61, trim);
+      for (let s = -1; s <= 1; s += 2) T(s * 8, 72, s * 34, 72, s * 30, 92, trim);
+      break;
+    default: L(-9, 70, -13, 32, 0.9, trim); L(9, 70, 13, 32, 0.9, trim); break;
+  }
+
   // Rece
   let armR = puffy ? 9.0 : 7.5;
   if (o.hug) {
@@ -980,7 +1385,17 @@ function drawKacper(x, foot, k, o) {
       if (outfit == 1) L(mx - 4, my + 3, mx + 4, my - 3, 1, trim);
       if (outfit == 12) L((mx + ex) / 2, (my + ey) / 2, ex, ey, 5.5, SKIN);
       if (s > 0) L(ex - 3.5, ey + 1, ex + 3.5, ey - 1, 1.8, 0xCE9B); // zegarek
-      E(ex + (ex - mx) * 0.38, ey + (ey - my) * 0.38, 6.5, 6.5, space ? trim : SKIN);
+      let handX = ex + (ex - mx) * 0.38, handY = ey + (ey - my) * 0.38;
+      if (o.peace && s > 0) for (let pass = 0; pass < 2; pass++) {
+        L(handX - 1, handY + 3, handX - 4, handY + 17, pass ? 2.4 : 3.3, pass ? SKIN : SHADE);
+        L(handX + 2, handY + 3, handX + 7, handY + 16, pass ? 2.4 : 3.3, pass ? SKIN : SHADE);
+      }
+      E(handX, handY, 6.5, 6.5, space ? trim : SKIN);
+      if (s < 0 && !o.plain && !o.busy) {
+        let hold = wornArt(SL_KAC_HAND);
+        drawHeldArt(hold, X(handX), Y(handY), k, -1);
+        if (hold > 0) for (let i = 0; i < 3; i++) E(handX + 4, handY + 3 - i * 3, 2.4, 1.7, SKIN);
+      }
     }
   }
   if (hoodie) {
@@ -1001,6 +1416,23 @@ function drawKacper(x, foot, k, o) {
     H(0, 110, 37, 38, GREY);
   }
   if (space) H(0, 112, 42, 43, trim);
+  let costume = odd && odd.hood != KH_NONE && hat == HAT_NONE;
+  if (costume) {
+    let dark = mixColor(top, TFT_BLACK, 0.25);
+    let wob = animWave(2.6, 2.0);
+    if (odd.hood == KH_DINO) for (let i = -2; i <= 2; i++) T(i * 15 - 9 + hx, 148 - Math.abs(i) * 7, i * 15 + 9 + hx, 148 - Math.abs(i) * 7, i * 19 + hx, 172 - Math.abs(i) * 9, 0xFB20);
+    if (odd.hood == KH_COW) for (let s = -1; s <= 1; s += 2) { H(s * 47, 134 + wob, 13, 7, s > 0 ? trim : top); H(s * 47, 134 + wob, 8, 4, 0xFC97); T(s * 14 + hx, 152, s * 26 + hx, 148, s * 27 + hx, 166, 0xEF38); }
+    if (odd.hood == KH_BANANA) { T(-22 + hx, 146, 22 + hx, 146, 8 + hx, 182, top); H(8, 180, 5, 6, 0x5A27); }
+    if (odd.hood == KH_SHARK) T(-14 + hx, 150, 18 + hx, 152, 14 + hx, 182, dark);
+    if (odd.hood == KH_BEE) for (let s = -1; s <= 1; s += 2) { L(s * 12 + hx, 152, s * 20 + hx + wob, 172, 1.4, trim); H(s * 20 + wob, 174, 5, 5, trim); }
+    if (odd.hood == KH_FROG) for (let s = -1; s <= 1; s += 2) { H(s * 22, 157, 14, 13, top); H(s * 22, 158, 9, 9, TFT_WHITE); H(s * 21, 158, 4.5, 5, TFT_BLACK); }
+    if (odd.hood == KH_CAT) for (let s = -1; s <= 1; s += 2) { T(s * 12 + hx, 154, s * 40 + hx, 140, s * 36 + hx, 176, top); T(s * 19 + hx, 154, s * 35 + hx, 146, s * 33 + hx, 167, 0xFC97); }
+    H(0, 113, 45, 45, top);
+    H(0, 110, 41, 42, dark);
+    if (odd.hood == KH_CACTUS) for (let j = 0; j < 5; j++) H(18 + Math.cos(j * 1.257) * 7, 158 + Math.sin(j * 1.257) * 7, 5, 5, 0xF9B0);
+    if (odd.hood == KH_CACTUS) H(18, 158, 4, 4, 0xFFE0);
+    if (odd.hood == KH_COW) { H(-31, 140, 8, 7, trim); H(36, 116, 6, 10, trim); }
+  }
 
   // Czupryna z tylu
   let CURL = [ [ -25, 112, 12 ], [ 25, 112, 12 ], [ -27, 122, 12 ], [ 27, 121, 12 ], [ -20, 133, 13 ], [ 20, 133, 13 ],
@@ -1044,6 +1476,8 @@ function drawKacper(x, foot, k, o) {
     H(0, 87, 7.5, 5, MOUTH);
     R(-7 + hx, 92.5, 14, 4, 1, TFT_WHITE);
     H(0, 84, 4, 1.8, rgb(236, 120, 130));
+  } else if (o.mood == 6) {
+    L(-6 + hx, 87, 6 + hx, 86.4, 1.6, LIP);
   } else if (o.mood == 5) {
     L(-7 + hx, 85, 0 + hx, 88.5, 1.3, LIP);
     L(0 + hx, 88.5, 7 + hx, 85, 1.3, LIP);
@@ -1066,7 +1500,8 @@ function drawKacper(x, foot, k, o) {
   let STRAND = [ [ -26, 128, -22, 112 ], [ -14, 142, -20, 126 ], [ -4, 145, -10, 126 ], [ 6, 146, 2, 126 ], [ 16, 142, 10, 124 ],
                                       [ 24, 134, 18, 116 ], [ -20, 136, -12, 120 ], [ 12, 136, 16, 118 ], [ -2, 138, 4, 122 ] ];
   for (let i = 0; i < 9; i++) L(STRAND[i][0] + hx + sway, STRAND[i][1], STRAND[i][2] + hx, STRAND[i][3], i % 3 == 0 ? 1.5 : 1.0, (i % 2) ? LIGHT : DARK);
-  if (hat == HAT_NONE && !hood && !space) {
+  if (costume && odd.hood == KH_SHARK) for (let i = -3; i <= 3; i++) T(i * 9 - 5 + hx, 150 - Math.abs(i) * 3.4, i * 9 + 5 + hx, 150 - Math.abs(i) * 3.4, i * 9 + hx, 139 - Math.abs(i) * 3.4, TFT_WHITE);
+  if (hat == HAT_NONE && !hood && !space && !costume) {
     L(-6 + hx + sway, 150, -12 + hx + sway * 2, 157, 0.9, HAIR);
     L(4 + hx + sway, 151, 8 + hx + sway * 2, 158, 0.9, HAIR);
     L(20 + hx + sway, 142, 29 + hx + sway * 2, 147, 0.9, HAIR);
@@ -1136,6 +1571,78 @@ function drawTwinkle(x, y, r, color) {
   g.drawFastVLine(x, y - r, r * 2 + 1, color);
   g.fillCircle(x, y, Math.max(1, r / 3), color);
 }
+
+function drawPerfume(kind, x, y, k) {
+  
+  let X = (v) => { return Math.round(x + v * k); };
+  let Y = (v) => { return Math.round(y - v * k); };
+  let S = (v) => { return Math.max(1, Math.round(v * k)); };
+  switch (kind) {
+    case HOLD_SEA:
+      g.fillRoundRect(X(-5), Y(24), S(10), S(24), S(2), 0x2C9A);
+      g.fillRoundRect(X(-3), Y(16), S(6), S(14), S(1), 0x7E7F);
+      g.fillRoundRect(X(-4), Y(31), S(8), S(7), S(3), 0xEF7D);
+      break;
+    case HOLD_VANILLA:
+      g.fillRoundRect(X(-9), Y(17), S(18), S(17), S(3), 0xE5CC);
+      g.fillRoundRect(X(-7), Y(12), S(14), S(10), S(2), 0xFF16);
+      g.fillRect(X(-4), Y(24), S(8), S(7), 0x7A87);
+      break;
+    case HOLD_ROSE:
+      drawMiniHeart(X(0), Y(11), S(10), 0xF9B0);
+      g.fillCircle(X(-4), Y(15), S(2), 0xFEDB);
+      g.fillRect(X(-2.5), Y(26), S(5), S(7), 0xFEA0);
+      break;
+    case HOLD_NIGHT:
+      g.fillTriangle(X(-10), Y(0), X(10), Y(0), X(0), Y(24), 0x3009);
+      g.fillTriangle(X(-5), Y(2), X(5), Y(2), X(0), Y(14), 0x7013);
+      g.fillCircle(X(0), Y(27), S(5), 0xFEE8);
+      g.fillCircle(X(2), Y(28), S(4), 0x3009);
+      break;
+    case HOLD_CITRUS:
+      g.fillCircle(X(0), Y(10), S(10), 0xFE60);
+      g.fillCircle(X(0), Y(10), S(7), 0xFF52);
+      for (let i = 0; i < 3; i++) g.drawLine(X(Math.cos(i * 1.047) * 7), Y(10 + Math.sin(i * 1.047) * 7), X(-Math.cos(i * 1.047) * 7), Y(10 - Math.sin(i * 1.047) * 7), 0xFE60);
+      g.fillRect(X(-2.5), Y(25), S(5), S(6), 0x3D28);
+      break;
+    default: // szmaragdowa kula z listkami i zlotym sercem
+      g.fillCircle(X(0), Y(10), S(11), 0x1B49);
+      g.fillCircle(X(0), Y(9), S(8.5), 0x3D8D);
+      g.fillEllipse(X(-3), Y(8), S(2.6), S(5), 0xA6F2);
+      g.fillEllipse(X(3), Y(8), S(2.6), S(5), 0x86AF);
+      g.fillRect(X(-3), Y(24), S(6), S(5), 0xC4C4);
+      drawMiniHeart(X(0), Y(28), S(5), 0xFEA0);
+      break;
+  }
+}
+
+function drawPerfumeMist(x, y, k, dir, u) {
+  
+  for (let i = 0; i < 9; i++) {
+    let r = u * (12 + i * 4) * k, a = (i - 4) * 0.17;
+    g.fillCircle(Math.trunc(x + dir * r * Math.cos(a)), Math.trunc(y - r * Math.sin(a) - u * 5 * k), Math.max(1, Math.trunc((1 - u) * 3.4 * k)), i % 2 ? 0xCFF7 : TFT_WHITE);
+  }
+  if (u > 0.3) drawMiniHeart(Math.trunc(x + dir * u * 30 * k), Math.trunc(y - u * 24 * k), Math.max(2, Math.trunc(5 * k * (1.3 - u))), 0xF810);
+}
+
+function drawMatchaCup(x, y, k, berry) {
+  
+  let X = (v) => { return Math.round(x + v * k); };
+  let Y = (v) => { return Math.round(y - v * k); };
+  let S = (v) => { return Math.max(1, Math.round(v * k)); };
+  const MIX = [ [ 0xF7DB, 0xBED1, 0x7D8A ], [ 0xF492, 0xFFBC, 0x7D8A ] ];
+  for (let i = 0; i < 24; i += 1) { // warstwy jak w prawdziwej matcha latte
+    let half = 7 + i * 0.16;
+    g.fillRect(X(-half), Y(i + 1), S(half * 2), S(1) + 1, MIX[berry ? 1 : 0][i < 9 ? 0 : (i < 14 ? 1 : 2)]);
+  }
+  for (let i = 0; i < 3; i++) g.fillRoundRect(X(-6 + i * 5), Y(21 - i % 2 * 3), S(4), S(4), 1, 0xDFFC);
+  g.fillRoundRect(X(-12), Y(27), S(24), S(4), S(1), 0xEF7D);
+  g.drawWideLine(X(2), Y(25), X(6), Y(39), Math.max(0.6, 1.3 * k), 0x3C08);
+  drawMiniHeart(X(0), Y(9), S(4), berry ? TFT_WHITE : 0x3C08);
+}
+
+const fishFightRod = () => fishRodLevel();
+function drawHeldArt() {}
 
 function rollFishWeight(id, power) { const f = FISH_KINDS[id]; return Math.trunc(f.lo + (f.hi - f.lo) * Math.pow(randInt(10000) / 10000, 2.6 - power * 0.8)); }
 
