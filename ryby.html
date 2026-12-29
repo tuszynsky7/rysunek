@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Na ryby!</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--ink:#16324a;--card:#fdfcf4;--red:#d3262c;--sea:#1b6fa8;--line:#c9dbe4;--soft:#5b7284}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#143a66;color:var(--ink);font:500 16px/1.35 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#app{height:var(--tg-viewport-stable-height,100dvh);display:flex;align-items:flex-start;justify-content:center;position:relative}
+#app.play{align-items:center}
+canvas#c{display:block;touch-action:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:100%;display:flex;flex-direction:column;background:var(--card);border-radius:22px 22px 0 0;padding:14px 16px max(16px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.3);max-width:480px;margin:0 auto}
+.sheet.full{top:0;border-radius:0}
+.sheet[hidden]{display:none}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:800}
+.coins{background:#fff3b8;border:2px solid #cc8a00;color:#7a4a00;border-radius:99px;padding:2px 12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;flex:1;min-height:0;margin:0 -4px;padding:0 4px}
+p{margin:4px 0;color:var(--soft)}
+button{font:inherit;font-weight:700;min-height:50px;border:0;border-radius:14px;background:var(--red);color:#fff;width:100%;cursor:pointer;touch-action:manipulation;padding:8px 12px}
+button.second{background:#e2eef4;color:var(--ink)}
+button:disabled{opacity:.45}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.row button{min-height:46px;font-size:15px}
+.stack{display:grid;gap:8px;margin-top:10px}
+.places{display:grid;gap:8px}
+.place{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line)}
+.place[aria-pressed=true]{border-color:var(--red)}
+.place img{width:64px;height:44px;border-radius:9px;background:#5fb2ee;object-fit:contain}
+.place.locked img{background:#b9c4ca}
+.place b{display:block;font-size:17px}.place small{color:var(--soft);font-weight:500;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.cell{background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.25;min-height:0}
+.cell img{width:100%;height:54px;object-fit:contain;display:block}
+.cell b{display:block;font-size:13px}
+button.cell{color:var(--ink);width:auto}
+button.cell[aria-pressed=true]{border-color:var(--red);background:#fff3b8}
+h2{font-size:17px;margin:10px 0 2px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:15px;text-align:right}th:first-child,td:first-child{text-align:left}
+td.win{color:var(--red);font-weight:800}
+.duel{display:flex;justify-content:center;align-items:baseline;gap:14px;font-weight:800}
+.duel span{font-size:44px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.big{font-size:34px;font-weight:800;line-height:1.1;color:var(--red);font-variant-numeric:tabular-nums}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div id="app"><canvas id="c" aria-label="Łowienie. Dotknij, aby zarzucić, dotknij, gdy spławik zniknie, a potem trzymaj palec, by podnosić pasek."></canvas>
+<section class="sheet" id="menu"><div class="head"><h1>Na ryby!</h1><div class="coins" data-coins></div></div>
+  <p id="now"></p>
+  <div class="stack"><button id="go"></button></div>
+  <div class="row"><button class="second" data-open="places">Łowisko</button><button class="second" data-open="album">Album</button><button class="second" data-open="table">Rekordy</button></div>
+  <div class="stack"><button class="second" data-open="wardrobe">Szafa: przebierz się</button><button id="send"></button></div>
+</section>
+<section class="sheet full" id="places" hidden><div class="head"><h1>Łowiska</h1><div class="coins" data-coins></div></div><div class="scroll places" id="placeList"></div><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
+<section class="sheet full" id="album" hidden><div class="head"><h1 id="albumTitle"></h1></div><div class="scroll" id="albumList"></div><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
+<section class="sheet full" id="table" hidden><div class="head"><h1>Kto złowił cięższe?</h1></div><div class="scroll" id="tableList"></div><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
+<section class="sheet" id="wardrobe" hidden style="height:56%"><div class="head"><h1>Szafa</h1><div class="coins" data-coins></div></div><p id="wearInfo">Dotknij, żeby przymierzyć.</p><div class="scroll" id="wearList"></div><div class="row" style="grid-template-columns:1fr 1fr"><button id="wearDo"></button><button class="second" id="wearBack">Wróć</button></div></section>
+<section class="sheet center" id="result" hidden><h1 id="rName"></h1><div class="big" id="rWeight"></div><p id="rText"></p><div class="stack"><button id="again">Łów dalej</button><button class="second" data-open="menu">Do menu</button></div></section>
+<section class="sheet center" id="sentBox" hidden><h1>Wysyłam…</h1><p id="sentText"></p><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),Q=new URLSearchParams(location.search);
+const tg=window.Telegram&&window.Telegram.WebApp;
+try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#143a66');tg.setBackgroundColor&&tg.setBackgroundColor('#143a66');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}
+const buzz=t=>{try{tg.HapticFeedback.notificationOccurred(t)}catch(e){}};
+let NOW=0;
+// --- ekran jak w ramce: 320x480, kolory RGB565 ---
+const TFT_WHITE=0xFFFF,TFT_BLACK=0,FUR=0x7A67,CAT_ORANGE=0xD447,CAT_STRIPE=0xAB04,CAT_CREAM=0xF652,CAT_PINK=0xF4B2,CAT_EYES_HAPPY=9,CAT_EYES_CLOSED=8,CAT_EYES_OPEN=1,CAT_EYES_LEFT=2,CAT_EYES_RIGHT=3,RUN_MOUSE=0,RUN_GOLD=1,D_middle_center=0,D_middle_left=1;
+const CSS={};const col=c=>CSS[c]||(CSS[c]=`rgb(${Math.round((c>>11&31)*255/31)},${Math.round((c>>5&63)*255/63)},${Math.round((c&31)*255/31)})`);
+const FONT='ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif';
+let G=ctx,scale=1,datum=0,tsize=1,tcolor=0,clip=false;
+const g={
+ fillRect(x,y,w,h,c){G.fillStyle=col(c);G.fillRect(x,y,w,h)},
+ fillCircle(x,y,r,c){G.fillStyle=col(c);G.beginPath();G.arc(x+.5,y+.5,Math.max(.5,r+.4),0,7);G.fill()},
+ drawCircle(x,y,r,c){G.strokeStyle=col(c);G.lineWidth=1;G.beginPath();G.arc(x+.5,y+.5,Math.max(.5,r),0,7);G.stroke()},
+ fillEllipse(x,y,a,b,c){G.fillStyle=col(c);G.beginPath();G.ellipse(x+.5,y+.5,Math.max(.5,a+.4),Math.max(.5,b+.4),0,0,7);G.fill()},
+ drawEllipse(x,y,a,b,c){G.strokeStyle=col(c);G.lineWidth=1;G.beginPath();G.ellipse(x+.5,y+.5,Math.max(.5,a),Math.max(.5,b),0,0,7);G.stroke()},
+ rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));G.beginPath();G.moveTo(x+r,y);G.arcTo(x+w,y,x+w,y+h,r);G.arcTo(x+w,y+h,x,y+h,r);G.arcTo(x,y+h,x,y,r);G.arcTo(x,y,x+w,y,r);G.closePath()},
+ fillRoundRect(x,y,w,h,r,c){if(w<=0||h<=0)return;G.fillStyle=col(c);this.rr(x,y,w,h,r);G.fill()},
+ drawRoundRect(x,y,w,h,r,c){G.strokeStyle=col(c);G.lineWidth=1;this.rr(x+.5,y+.5,w-1,h-1,r);G.stroke()},
+ fillTriangle(a,b,c,d,e,f,k){G.fillStyle=col(k);G.beginPath();G.moveTo(a,b);G.lineTo(c,d);G.lineTo(e,f);G.closePath();G.fill()},
+ drawWideLine(a,b,c,d,r,k){G.strokeStyle=col(k);G.lineWidth=r*2;G.lineCap='round';G.beginPath();G.moveTo(a,b);G.lineTo(c+.01,d);G.stroke()},
+ drawLine(a,b,c,d,k){G.strokeStyle=col(k);G.lineWidth=1.2;G.lineCap='round';G.beginPath();G.moveTo(a+.5,b+.5);G.lineTo(c+.51,d+.5);G.stroke()},
+ drawFastHLine(x,y,w,c){this.fillRect(x,y,w,1,c)},drawFastVLine(x,y,h,c){this.fillRect(x,y,1,h,c)},
+ drawArc(x,y,r0,r1,a,b,c){G.strokeStyle=col(c);G.lineWidth=1.4;G.beginPath();G.arc(x,y,(r0+r1)/2,a*Math.PI/180,b*Math.PI/180);G.stroke()},
+ setClipRect(x,y,w,h){this.clearClipRect();G.save();G.beginPath();G.rect(x,y,w,h);G.clip();clip=true},clearClipRect(){if(clip){G.restore();clip=false}},
+ setTextDatum(d){datum=d},setTextSize(s){tsize=s},setTextColor(c){tcolor=c}};
+const fontFor=s=>`800 ${Math.round((s<=1?11:s*8.6)*10)/10}px ${FONT}`;
+function drawTxt(_,t,x,y){G.font=fontFor(tsize);G.fillStyle=col(tcolor);G.textBaseline='middle';G.textAlign=datum===D_middle_left?'left':'center';G.fillText(t,x,y+.5)}
+function userTextWidth(t,s){G.font=fontFor(s);return G.measureText(t).width}
+function fmt(f,...a){return f.replace(/%d|%s/g,()=>a.shift())}
+const fmodf=(a,b)=>a%b,millis=()=>NOW,animSeconds=()=>(NOW%600000)/1000,randInt=n=>Math.floor(Math.random()*n);
+
+const WATER_POND=0,WATER_RIVER=1,WATER_LAKE=2,WATER_SEA=3,WATER_ICE=4,WATER_REEF=5,WATER_DEEP=6,WATER_COUNT=7;
+const FISH_MENU=0,FISH_PLACES=1,FISH_PANTRY=2,FISH_ALBUM=3,FISH_TABLE=4,FISH_CAST=5,FISH_WAIT=6,FISH_BITE=7,FISH_FIGHT=8,FISH_RESULT=9,FISH_LOST=10,FISH_WISH=11,FISH_BOTTLE=12;
+const CATCH_FISH=0,CATCH_JUNK=1,CATCH_BOTTLE=2;
+const WHEN_DAWN=1,WHEN_DAY=2,WHEN_DUSK=4,WHEN_NIGHT=8,WHEN_SPRING=16,WHEN_SUMMER=32,WHEN_AUTUMN=64,WHEN_WINTER=128,WHEN_RAIN=256,WHEN_SNOW=512,WHEN_SUN=1024;
+const SL_CAT_HAT=0,SL_CAT_NECK=1,SL_CAT_EYES=2,SL_MOLE_HAT=3,SL_MOLE_NECK=4,SL_MOLE_EYES=5,SL_KAC_BODY=6,SL_KAC_HAT=7,SL_KAC_EYES=8,SL_WALL=9,SL_FLOOR=10,SL_RUG=11,SL_LEFT=12,SL_PIC=13,SL_LIGHTS=14,SL_ROD=15,SL_BAIT=16,SL_COUNT=17;
+const HAT_NONE=0,HAT_BOWLER=1,HAT_WINTER=2,HAT_CROWN=3,HAT_TOP=4,HAT_FLOWERS=5,HAT_PARTY=6,HAT_VIKING=7,HAT_CHEF=8,HAT_MINER=9,HAT_WIZARD=10,HAT_CAP=11,HAT_PHONES=12;
+const EYES_NONE=0,EYES_GLASSES=1,EYES_SUN=2,EYES_MONOCLE=3,EYES_HEARTS=4;
+const JUNK_KACPER=6;
+const JUNK_CAT=7;
+const FISH_WATER_NAME=[ "STAW", "RZEKA", "JEZIORO", "MORZE", "PRZERĘBEL", "RAFA", "GŁĘBINA", "OKAZJE" ];
+const FISH_RAR_NAME=[ "częsta", "niezwykła", "rzadka", "epicka", "legendarna", "mityczna" ];
+const FISH_RAR_COLOR=[ 0x7BEF, 0x2D06, 0x1C1C, 0x99DB, 0xDC40, 0xF1D1 ];
+const FISH_RAR_COINS=[ 2, 3, 6, 12, 30, 60 ];
+const FISH_NEED_WATER=[ 0, WATER_POND, WATER_RIVER, WATER_LAKE, WATER_LAKE, WATER_SEA, WATER_REEF ];
+const FISH_NEED_KINDS=[ 0, 4, 4, 5, 4, 5, 5 ];
+const FISH_NEED_COINS=[ 0, 60, 120, 200, 100, 300, 450 ];
+const FISH_JUNK_NAME=[ "Stary but", "Puszka", "Skarpetka", "Kaczuszka", "Małe UFO", "Budzik", "", "Mokry Cynamon" ];
+const FISH_JUNK_TEXT=[ "Drugi też gdzieś tu pływa...", "Sardynki już ktoś zjadł", "Tu znikają wszystkie zaginione", "Kwa! Przynosi szczęście na następny rzut",                                                "Ufoludek macha i odlatuje", "Dryń! Miał dzwonić o siódmej", "", "Wpadł, bo podkradał ryby z wiadra" ];
+const FISH_KINDS=[{name:"Płotka",water:0,rar:0,when:0,effect:0,shape:0,pat:0,a:0xBE39,b:0xE309,c:0xFFFF,lo:8,hi:60},
+{name:"Karaś",water:0,rar:0,when:0,effect:0,shape:0,pat:0,a:0xCD09,b:0xA3A5,c:0xF715,lo:15,hi:150},
+{name:"Okoń",water:0,rar:1,when:0,effect:7,shape:0,pat:1,a:0x8D6B,b:0x3AC5,c:0xF77B,lo:15,hi:180},
+{name:"Karp",water:0,rar:1,when:0,effect:1,shape:0,pat:2,a:0xCC87,b:0x9305,c:0xF6F6,lo:80,hi:1800},
+{name:"Szczupak",water:0,rar:2,when:3,effect:1,shape:1,pat:2,a:0x6C68,b:0x4B46,c:0xDF36,lo:70,hi:1500},
+{name:"Sum",water:0,rar:3,when:12,effect:1,shape:3,pat:0,a:0x634D,b:0x4229,c:0xB5B5,lo:200,hi:6000},
+{name:"Złota rybka",water:0,rar:4,when:7,effect:3,shape:0,pat:5,a:0xFE20,b:0xFC43,c:0xFF94,lo:12,hi:60},
+{name:"Krecikoryba",water:0,rar:5,when:8,effect:2,shape:2,pat:7,a:0x18E4,b:0xF514,c:0x8C52,lo:90,hi:400},
+{name:"Ukleja",water:1,rar:0,when:0,effect:2,shape:1,pat:0,a:0xAE7A,b:0x6CF6,c:0xFFFF,lo:2,hi:8},
+{name:"Kleń",water:1,rar:0,when:0,effect:0,shape:0,pat:0,a:0xAD91,b:0xD3A9,c:0xF77B,lo:20,hi:300},
+{name:"Pstrąg",water:1,rar:1,when:0,effect:2,shape:0,pat:2,a:0x9E33,b:0xEB6D,c:0xFF9A,lo:20,hi:350},
+{name:"Brzana",water:1,rar:1,when:0,effect:0,shape:3,pat:0,a:0xBCA9,b:0xDBA7,c:0xF738,lo:60,hi:600},
+{name:"Lipień",water:1,rar:2,when:192,effect:6,shape:0,pat:1,a:0x7CF9,b:0x8A73,c:0xE77E,lo:20,hi:180},
+{name:"Węgorz",water:1,rar:3,when:264,effect:10,shape:1,pat:0,a:0x4AC8,b:0x29E5,c:0xCDCF,lo:40,hi:450},
+{name:"Łosoś król",water:1,rar:4,when:69,effect:8,shape:1,pat:5,a:0xF44E,b:0xCA4A,c:0xFF1A,lo:250,hi:2800},
+{name:"Rzeczny smok",water:1,rar:5,when:264,effect:4,shape:8,pat:6,a:0x3DB1,b:0xF309,c:0xDFD9,lo:500,hi:5000},
+{name:"Leszcz",water:2,rar:0,when:0,effect:0,shape:0,pat:0,a:0xBD4F,b:0x83A9,c:0xF759,lo:40,hi:450},
+{name:"Krąp",water:2,rar:0,when:0,effect:0,shape:0,pat:0,a:0xC659,b:0xCB4A,c:0xFFFF,lo:10,hi:80},
+{name:"Sandacz",water:2,rar:1,when:0,effect:6,shape:1,pat:1,a:0x8D10,b:0x4B0A,c:0xF79C,lo:60,hi:1100},
+{name:"Sieja",water:2,rar:1,when:0,effect:0,shape:1,pat:0,a:0xB69C,b:0x74B6,c:0xFFFF,lo:40,hi:350},
+{name:"Boleń",water:2,rar:2,when:2,effect:10,shape:1,pat:0,a:0x9DD8,b:0xD30A,c:0xFFFF,lo:80,hi:700},
+{name:"Miętus",water:2,rar:3,when:136,effect:9,shape:3,pat:2,a:0x8BA8,b:0x5245,c:0xDE52,lo:30,hi:350},
+{name:"Jesiotr",water:2,rar:4,when:5,effect:1,shape:5,pat:4,a:0x5B4F,b:0x3A2A,c:0xE75D,lo:400,hi:9000},
+{name:"Potwór z jeziora",water:2,rar:5,when:8,effect:1,shape:8,pat:0,a:0x4CEF,b:0x2B6A,c:0xBF56,lo:9000,hi:60000},
+{name:"Śledź",water:3,rar:0,when:0,effect:0,shape:1,pat:0,a:0x7D59,b:0x4BD3,c:0xF7DF,lo:8,hi:45},
+{name:"Dorsz",water:3,rar:0,when:0,effect:0,shape:0,pat:2,a:0xACCD,b:0x7B68,c:0xF75A,lo:60,hi:2000},
+{name:"Flądra",water:3,rar:1,when:0,effect:2,shape:4,pat:2,a:0xA40A,b:0x7AE6,c:0xDE33,lo:20,hi:250},
+{name:"Makrela",water:3,rar:1,when:0,effect:6,shape:1,pat:1,a:0x4D97,b:0x1AAE,c:0xF7FF,lo:20,hi:150},
+{name:"Belona",water:3,rar:2,when:48,effect:7,shape:7,pat:0,a:0x4E13,b:0x2C6F,c:0xEFFE,lo:30,hi:120},
+{name:"Rozdymka",water:3,rar:3,when:2,effect:5,shape:2,pat:2,a:0xFEE8,b:0xDCE3,c:0xFFFC,lo:15,hi:250},
+{name:"Miecznik",water:3,rar:4,when:1026,effect:10,shape:7,pat:5,a:0x4B57,b:0x29F0,c:0xDF5F,lo:3000,hi:40000},
+{name:"Rekinek",water:3,rar:5,when:12,effect:9,shape:5,pat:4,a:0x8CD6,b:0x5B50,c:0xFFFF,lo:8000,hi:90000},
+{name:"Stynka",water:4,rar:0,when:0,effect:2,shape:1,pat:0,a:0xCF3D,b:0x95F9,c:0xFFFF,lo:2,hi:12},
+{name:"Jazgarz",water:4,rar:0,when:0,effect:0,shape:0,pat:2,a:0xA50E,b:0x6B69,c:0xEF59,lo:3,hi:20},
+{name:"Sielawa",water:4,rar:1,when:0,effect:6,shape:1,pat:0,a:0x9E5E,b:0x5C58,c:0xFFFF,lo:8,hi:40},
+{name:"Palia",water:4,rar:1,when:0,effect:8,shape:0,pat:2,a:0x6C72,b:0xF3CB,c:0xFED8,lo:40,hi:500},
+{name:"Golec",water:4,rar:2,when:2,effect:2,shape:0,pat:0,a:0xF46B,b:0x4B70,c:0xFF3A,lo:50,hi:600},
+{name:"Śnieżynka",water:4,rar:3,when:513,effect:9,shape:2,pat:4,a:0xB6FF,b:0x6D5C,c:0xF7DF,lo:10,hi:90},
+{name:"Lodowa korona",water:4,rar:4,when:12,effect:6,shape:0,pat:5,a:0x5E5F,b:0x2BDB,c:0xE7FF,lo:60,hi:800},
+{name:"Księżycówka",water:4,rar:5,when:8,effect:11,shape:0,pat:4,a:0x941E,b:0x5A59,c:0xDF1F,lo:40,hi:500},
+{name:"Błazenek",water:5,rar:0,when:0,effect:0,shape:0,pat:8,a:0xFC24,b:0xE281,c:0xFD8C,lo:3,hi:25},
+{name:"Pokolec",water:5,rar:0,when:0,effect:6,shape:0,pat:0,a:0x2B7E,b:0xFEC4,c:0x5CDF,lo:10,hi:60},
+{name:"Papugoryba",water:5,rar:1,when:0,effect:4,shape:0,pat:6,a:0x3655,b:0xFB54,c:0xB7DB,lo:40,hi:900},
+{name:"Koralowa",water:5,rar:1,when:0,effect:8,shape:0,pat:2,a:0xFB4F,b:0xC16A,c:0xFE58,lo:8,hi:120},
+{name:"Skrzydlica",water:5,rar:2,when:12,effect:10,shape:2,pat:1,a:0xE308,b:0xA165,c:0xFF5A,lo:30,hi:120},
+{name:"Płaszczka",water:5,rar:3,when:2,effect:9,shape:4,pat:2,a:0x6BD5,b:0x426F,c:0xD6DE,lo:300,hi:9000},
+{name:"Dyskotekowa",water:5,rar:4,when:8,effect:4,shape:0,pat:6,a:0xFA18,b:0x819C,c:0xFF1F,lo:20,hi:150},
+{name:"Syrenkowa",water:5,rar:5,when:5,effect:8,shape:8,pat:4,a:0x4698,b:0xA29C,c:0xFF99,lo:800,hi:7000},
+{name:"Świetlik",water:6,rar:0,when:0,effect:3,shape:1,pat:2,a:0x3A8F,b:0x5F9E,c:0x7456,lo:2,hi:15},
+{name:"Siekierka",water:6,rar:0,when:0,effect:0,shape:2,pat:0,a:0xADD9,b:0x6C14,c:0xEF9F,lo:1,hi:10},
+{name:"Żabnica",water:6,rar:1,when:0,effect:10,shape:6,pat:0,a:0x5A49,b:0x3945,c:0x8B8E,lo:40,hi:900},
+{name:"Gębacz",water:6,rar:1,when:0,effect:1,shape:6,pat:2,a:0x42CD,b:0x29C9,c:0x7494,lo:20,hi:400},
+{name:"Widmówka",water:6,rar:2,when:8,effect:9,shape:1,pat:4,a:0xBE5D,b:0x8CDA,c:0xF7DF,lo:20,hi:200},
+{name:"Kryształowa",water:6,rar:3,when:0,effect:6,shape:0,pat:4,a:0x771E,b:0x351A,c:0xE7FF,lo:30,hi:350},
+{name:"Latimeria",water:6,rar:4,when:0,effect:7,shape:0,pat:5,a:0x4B54,b:0x2A0E,c:0xADDB,lo:2000,hi:9000},
+{name:"Gwiezdna",water:6,rar:5,when:8,effect:11,shape:5,pat:4,a:0x3994,b:0xF648,c:0x941F,lo:1000,hi:20000},
+{name:"Karp wigilijny",water:7,rar:4,when:0,effect:3,shape:0,pat:5,a:0xDA47,b:0x2C69,c:0xFF58,lo:150,hi:1500},
+{name:"Serduszkowa",water:7,rar:4,when:0,effect:8,shape:0,pat:3,a:0xFDB9,b:0xF28F,c:0xFFFF,lo:20,hi:200},
+{name:"Tortowa",water:7,rar:4,when:0,effect:4,shape:2,pat:2,a:0xFE9D,b:0xF355,c:0xFFFF,lo:40,hi:400}];
+const FISH_COUNT=FISH_KINDS.length;
+const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
+{slot:SL_CAT_HAT,art:HAT_WINTER,price:50,name:"czapka"},
+{slot:SL_CAT_HAT,art:HAT_FLOWERS,price:60,name:"wianek"},
+{slot:SL_CAT_HAT,art:HAT_PARTY,price:45,name:"urodzinowa"},
+{slot:SL_CAT_HAT,art:HAT_TOP,price:80,name:"cylinder"},
+{slot:SL_CAT_HAT,art:HAT_VIKING,price:120,name:"wiking"},
+{slot:SL_CAT_HAT,art:HAT_CROWN,price:200,name:"korona"},
+{slot:SL_CAT_NECK,art:0,price:30,name:"szalik"},
+{slot:SL_CAT_NECK,art:0,price:35,name:"muszka"},
+{slot:SL_CAT_NECK,art:0,price:30,name:"chustka"},
+{slot:SL_CAT_NECK,art:0,price:90,name:"medal"},
+{slot:SL_CAT_NECK,art:0,price:150,name:"peleryna"},
+{slot:SL_CAT_EYES,art:EYES_GLASSES,price:50,name:"okulary"},
+{slot:SL_CAT_EYES,art:EYES_SUN,price:60,name:"ciemne"},
+{slot:SL_CAT_EYES,art:EYES_MONOCLE,price:70,name:"monokl"},
+{slot:SL_CAT_EYES,art:EYES_HEARTS,price:85,name:"serduszka"},
+{slot:SL_MOLE_HAT,art:0,price:45,name:"daszek"},
+{slot:SL_MOLE_HAT,art:0,price:50,name:"kucharz"},
+{slot:SL_MOLE_HAT,art:0,price:70,name:"górnik"},
+{slot:SL_MOLE_HAT,art:0,price:110,name:"czarodziej"},
+{slot:SL_MOLE_HAT,art:0,price:60,name:"wianek"},
+{slot:SL_MOLE_HAT,art:0,price:80,name:"cylinder"},
+{slot:SL_MOLE_HAT,art:0,price:200,name:"korona"},
+{slot:SL_MOLE_NECK,art:0,price:30,name:"szalik"},
+{slot:SL_MOLE_NECK,art:0,price:35,name:"muszka"},
+{slot:SL_MOLE_NECK,art:0,price:40,name:"krawat"},
+{slot:SL_MOLE_NECK,art:0,price:150,name:"peleryna"},
+{slot:SL_MOLE_EYES,art:0,price:50,name:"okulary"},
+{slot:SL_MOLE_EYES,art:0,price:60,name:"ciemne"},
+{slot:SL_MOLE_EYES,art:0,price:85,name:"serduszka"},
+{slot:SL_KAC_BODY,art:1,price:70,name:"sweter"},
+{slot:SL_KAC_BODY,art:2,price:70,name:"hawajska"},
+{slot:SL_KAC_BODY,art:3,price:150,name:"garnitur"},
+{slot:SL_KAC_BODY,art:4,price:80,name:"sztormiak"},
+{slot:SL_KAC_BODY,art:5,price:250,name:"kosmonauta"},
+{slot:SL_KAC_BODY,art:6,price:65,name:"z sercem"},
+{slot:SL_KAC_HAT,art:HAT_WINTER,price:40,name:"czapka"},
+{slot:SL_KAC_HAT,art:HAT_CAP,price:45,name:"daszek"},
+{slot:SL_KAC_HAT,art:HAT_PHONES,price:90,name:"słuchawki"},
+{slot:SL_KAC_HAT,art:HAT_CHEF,price:50,name:"kucharz"},
+{slot:SL_KAC_HAT,art:HAT_CROWN,price:200,name:"korona"},
+{slot:SL_KAC_EYES,art:EYES_GLASSES,price:50,name:"okulary"},
+{slot:SL_KAC_EYES,art:EYES_SUN,price:60,name:"ciemne"},
+{slot:SL_KAC_EYES,art:EYES_HEARTS,price:85,name:"serduszka"},
+{slot:SL_WALL,art:1,price:60,name:"gwiazdy"},
+{slot:SL_WALL,art:2,price:60,name:"serca"},
+{slot:SL_WALL,art:3,price:50,name:"paski"},
+{slot:SL_WALL,art:4,price:80,name:"las"},
+{slot:SL_WALL,art:5,price:120,name:"kosmos"},
+{slot:SL_FLOOR,art:1,price:60,name:"trawa"},
+{slot:SL_FLOOR,art:2,price:70,name:"szachownica"},
+{slot:SL_FLOOR,art:3,price:90,name:"chmury"},
+{slot:SL_RUG,art:1,price:40,name:"dywan"},
+{slot:SL_RUG,art:2,price:70,name:"łapka"},
+{slot:SL_RUG,art:3,price:90,name:"tęcza"},
+{slot:SL_RUG,art:4,price:80,name:"serce"},
+{slot:SL_LEFT,art:1,price:35,name:"roślina"},
+{slot:SL_LEFT,art:2,price:90,name:"drapak"},
+{slot:SL_LEFT,art:3,price:80,name:"lampa lawa"},
+{slot:SL_LEFT,art:4,price:75,name:"choinka"},
+{slot:SL_LEFT,art:5,price:130,name:"gramofon"},
+{slot:SL_PIC,art:1,price:40,name:"obraz rybki"},
+{slot:SL_PIC,art:2,price:99,name:"plakat Kacpra"},
+{slot:SL_PIC,art:3,price:110,name:"okno"},
+{slot:SL_PIC,art:4,price:150,name:"akwarium"},
+{slot:SL_PIC,art:5,price:160,name:"telewizor"},
+{slot:SL_LIGHTS,art:1,price:45,name:"chorągiewki"},
+{slot:SL_LIGHTS,art:2,price:55,name:"światełka"},
+{slot:SL_ROD,art:1,price:90,name:"wędka leśna"},
+{slot:SL_ROD,art:2,price:220,name:"wędka morska"},
+{slot:SL_ROD,art:3,price:480,name:"złota wędka"},
+{slot:SL_BAIT,art:1,price:10,name:"robaki x5"},
+{slot:SL_BAIT,art:2,price:25,name:"błyszczyk x5"},
+{slot:SL_BAIT,art:3,price:60,name:"magiczna x5"}];
+let kacperClipOn=false;const kacperClip=[0,0,0,0];let sideCatDir=1;const lookLevel=1;
+function fishFits(f, when) {
+  let part = f.when & 15;
+  if (part != 0 && (part & when) == 0) return false;
+  part = f.when & 240;
+  if (part != 0 && (part & when) == 0) return false;
+  part = f.when & 1792;
+  if (part != 0 && (part & when) == 0) return false;
+  return true;
+}
+
+function fishBarHalf(rar, rod) {
+  return 0.150 - rar * 0.014 + rod * 0.013;
+}
+
+function rollFish(water, when, power, bait, rod, lucky) {
+  let weight = [ 440, 270, 160, 80, 30, 10 ];
+  let total = 0;
+  if (bait == 1) weight[1] *= 1.6;
+  if (bait == 2) { weight[2] *= 1.9; weight[3] *= 1.9; }
+  if (bait == 3) { weight[3] *= 1.5; weight[4] *= 3.5; weight[5] *= 4.0; }
+  for (let r = 2; r < 6; r++) weight[r] *= (1.0 + power * 0.5 + rod * 0.12) * (lucky ? 2.0 : 1.0);
+  for (let r = 0; r < 6; r++) {
+    let count = 0;
+    for (let i = 0; i < FISH_COUNT; i++) if (FISH_KINDS[i].water == water && FISH_KINDS[i].rar == r && fishFits(FISH_KINDS[i], when)) count++;
+    if (count == 0) weight[r] = 0;
+    total += weight[r];
+  }
+  let pick = randInt(10000) / 10000.0 * total;
+  let rar = 0;
+  while (rar < 5 && (pick >= weight[rar] || weight[rar] <= 0)) { pick -= weight[rar]; rar++; }
+  let left = 0, found = 0;
+  for (let i = 0; i < FISH_COUNT; i++) if (FISH_KINDS[i].water == water && FISH_KINDS[i].rar == rar && fishFits(FISH_KINDS[i], when)) { left++; if (randInt(left) == 0) found = i; }
+  return found;
+}
+
+function stepFishFight(dt, pull, rar, rod) {
+  fishing.goalLeft -= dt;
+  if (fishing.goalLeft <= 0) {
+    let reach = 0.24 + rar * 0.12;
+    let goal = fishing.fishPos + (randInt(2001) / 1000.0 - 1.0) * reach;
+    fishing.fishGoal = Math.max(0.06, Math.min(0.94, goal));
+    fishing.goalLeft = 1.35 - rar * 0.14 + randInt(1000) / 1100.0;
+  }
+  let speed = 1.8 + rar * 0.46;
+  fishing.fishPos += (fishing.fishGoal - fishing.fishPos) * Math.min(1.0, dt * speed);
+  fishing.barVel += (pull ? 1.75 : -1.55) * dt;
+  fishing.barVel *= 1.0 - Math.min(0.9, dt * 1.6);
+  fishing.barPos += fishing.barVel * dt;
+  let half = fishBarHalf(rar, rod);
+  if (fishing.barPos < half) { fishing.barPos = half; fishing.barVel = Math.max(0.0, -fishing.barVel * 0.25); }
+  if (fishing.barPos > 1.0 - half) { fishing.barPos = 1.0 - half; fishing.barVel = Math.min(0.0, -fishing.barVel * 0.25); }
+  fishing.inside = Math.abs(fishing.fishPos - fishing.barPos) <= half + 0.02;
+  fishing.progress += fishing.inside ? dt * (0.20 - rar * 0.013) * (fishing.cat ? 1.25 : 1.0) : -dt * (0.16 + rar * 0.02);
+  if (fishing.progress >= 1.0) return 1;
+  if (fishing.progress <= 0.0) return -1;
+  return 0;
+}
+
+function fishPowerNow() {
+  return 0.5 - 0.5 * Math.cos((millis() - fishing.phaseMs) / 1000.0 * 3.4);
+}
+
+function drawFish(x, y, k, d, id, shadow) {
+  
+  let f = FISH_KINDS[id];
+  let A = shadow ? 0x3A8C : f.a, B = shadow ? 0x3A8C : f.b, C = shadow ? 0x3A8C : f.c;
+  let t = animSeconds(), wag = Math.sin(t * 8 + id) * 4;
+  let shape = f.shape, pat = f.pat;
+  let E = (a, b, rx, ry, c) => { g.fillEllipse(Math.trunc(x + d * a * k), Math.trunc(y + b * k), Math.max(1, Math.trunc(rx * k)), Math.max(1, Math.trunc(ry * k)), c); };
+  let T = (x1, y1, x2, y2, x3, y3, c) => { g.fillTriangle(Math.trunc(x + d * x1 * k), Math.trunc(y + y1 * k), Math.trunc(x + d * x2 * k), Math.trunc(y + y2 * k), Math.trunc(x + d * x3 * k), Math.trunc(y + y3 * k), c); };
+  // Kreska z kropek, zeby nie zdejmowala przyciecia
+  let W = (x1, y1, x2, y2, r, c) => {
+    let n = Math.trunc(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) * k / Math.max(1.0, r * k)) + 1;
+    for (let i = 0; i <= n; i++) g.fillCircle(Math.trunc(x + d * (x1 + (x2 - x1) * i / n) * k), Math.trunc(y + (y1 + (y2 - y1) * i / n) * k), Math.trunc(r * k), c);
+  };
+  let L = 38, H = 21;
+  if (shape == 1) { L = 50; H = 13; }
+  if (shape == 2) { L = 30; H = 27; }
+  if (shape == 3) { L = 46; H = 17; }
+  if (shape == 4) { L = 40; H = 17; }
+  if (shape == 5) { L = 50; H = 17; }
+  if (shape == 6) { L = 34; H = 25; }
+  if (shape == 7) { L = 44; H = 14; }
+  if (shape == 8) { L = 36; H = 19; }
+  // Ogon
+  if (shape == 4) {
+    T(-L + 8, -3, -L + 8, 3, -L - 26, wag, B);
+  } else if (shape == 8) {
+    T(-L + 10, -6, -L + 10, 8, -L - 26, -14 + wag, B);
+    T(-L - 14, -10 + wag, -L - 30, -26 + wag, -L - 28, -4 + wag, B);
+  } else {
+    T(-L + 6, 0, -L - 20, -17 + wag, -L - 13, 0, B);
+    T(-L + 6, 0, -L - 20, 17 + wag, -L - 13, 0, B);
+  }
+  // Pletwy
+  if (shape == 1 || shape == 7) {
+    T(-22, -H + 3, -4, -H + 3, -20, -H - 12, B);
+    T(-22, H - 3, -4, H - 3, -20, H + 10, B);
+  } else if (shape == 2) {
+    for (let i = 0; i < 12; i++) {
+      let a = i * 0.524;
+      T(Math.cos(a - 0.13) * 28, Math.sin(a - 0.13) * 25, Math.cos(a + 0.13) * 28, Math.sin(a + 0.13) * 25, Math.cos(a) * 38, Math.sin(a) * 35, B);
+    }
+  } else if (shape == 4) {
+    T(-14, 0, 22, 0, 2, -34 + wag * 0.8, A);
+    T(-14, 0, 22, 0, 2, 34 - wag * 0.8, A);
+  } else if (shape == 5) {
+    T(-12, -H + 4, 12, -H + 4, -10, -H - 20, B);
+    T(-4, H - 5, 12, H - 5, -10, H + 14, B);
+  } else if (shape == 8) {
+    for (let s = 0; s < 2; s++) T(-20 + s * 30, H - 6, -6 + s * 30, H - 6, -20 + s * 30, H + 13 + wag * (s * 2 - 1) * 0.5, B);
+    for (let i = 0; i < 4; i++) T(-26 + i * 13, -H + 5, -14 + i * 13, -H + 5, -21 + i * 13, -H - 8, B);
+    for (let i = 0; i < 7; i++) E(26 + i * 2.4, -10 - i * 6, 10 - i * 0.5, 8, A); // szyja
+  } else {
+    T(-16, -H + 4, 16, -H + 4, -10, -H - 14, B);
+    T(-8, H - 4, 8, H - 4, -8, H + 10, B);
+  }
+  E(0, 0, L, H, A);
+  E(2, H * 0.42, L * 0.76, H * 0.46, C);
+  if (shape == 7) T(L - 6, -5, L - 6, 4, L + 32, -4, B);
+
+  let ex = L * 0.62, ey = -H * 0.18;
+  if (shape == 8) {
+    E(44, -52, 16, 11, A);
+    ex = 47;
+    ey = -56;
+  }
+  if (!shadow) {
+    if (pat == 1) for (let i = 0; i < 4; i++) E(-L * 0.55 + i * L * 0.3, -H * 0.28, 3, H * 0.55, B);
+    if (pat == 2) for (let i = 0; i < 7; i++) E(-L * 0.6 + i * L * 0.18, -H * 0.38 + (i % 2) * H * 0.4, 2.6, 2.6, B);
+    if (pat == 3) for (let i = 0; i < 3; i++) drawMiniHeart(Math.trunc(x + d * (-18 + i * 13) * k), Math.trunc(y - 3 * k), Math.max(3, Math.trunc(5 * k)), 0xF800);
+    if (pat == 4) for (let i = 0; i < 5; i++) drawTwinkle(Math.trunc(x + d * (-L * 0.62 + i * L * 0.28) * k), Math.trunc(y + ((i % 2) * 10 - 6) * k), Math.max(2, Math.trunc((animLoop(1.3, i * 0.2) * 3 + 2) * k)), TFT_WHITE);
+    if (pat == 5) {
+      for (let i = -1; i <= 1; i++) T(12 + i * 8 - 4, -H + 3, 12 + i * 8 + 4, -H + 3, 12 + i * 8, -H - 13, 0xFEA0);
+      for (let i = -1; i <= 1; i++) E(12 + i * 8, -H - 13, 2, 2, i == 0 ? 0xF800 : 0x3C9F);
+    }
+    if (pat == 6) {
+      const BAND = [ 0xF9A6, 0xFD20, 0xFF0C, 0x4E0D, 0x3D9F ];
+      for (let i = 0; i < 5; i++) E(-L * 0.62 + i * L * 0.24, -H * 0.05, 3.4, H * (0.6 + 0.08 * (2 - Math.abs(i - 2))), BAND[(i + Math.trunc(t * 4)) % 5]);
+    }
+    if (pat == 8) for (let i = 0; i < 3; i++) E(-L * 0.6 + i * L * 0.46, 0, 5, H * (i == 1 ? 0.92 : 0.7), TFT_WHITE);
+  }
+  T(-6, 2, -20, 12 + wag * 0.6, -6, 12, B);
+  if (shape == 3) {
+    for (let s = 0; s < 2; s++) W(L - 4, 4, L + 12, 12 + s * 9 + wag, 1.1, B);
+  }
+  if (shape == 6) { // lampka na wedce
+    W(8, -H + 3, 26, -H - 17, 1.3, B);
+    W(26, -H - 17, 42, -H - 6, 1.3, B);
+    if (!shadow) E(43, -H - 4, 8 + Math.sin(t * 5) * 2, 8 + Math.sin(t * 5) * 2, 0xFFF5);
+    E(43, -H - 4, 5, 5, shadow ? A : 0xFFE0);
+    if (!shadow) for (let i = 0; i < 4; i++) T(12 + i * 6, 7, 17 + i * 6, 7, 14.5 + i * 6, 14, TFT_WHITE);
+  }
+  E(ex, ey, 6.2, 6.8, shadow ? A : TFT_WHITE);
+  if (shadow) return;
+  E(ex + 1.6, ey, 3.1, 4, TFT_BLACK);
+  E(ex + 2.6, ey - 1.6, 1, 1, TFT_WHITE);
+  E(ex - 5, ey + H * 0.46, 4, 2.6, 0xFB96);
+  if (pat == 7) {
+    E(L * 0.9, H * 0.05, 7, 5, 0xF800);
+    for (let i = -1; i <= 1; i++) W(6 + i * 4, -H + 2, 6 + i * 8, -H - 13, 1.0, A);
+  } else if (shape != 6) {
+    let mx = (shape == 8) ? 54 : L * 0.78, my = (shape == 8) ? -48 : H * 0.3;
+    W(mx, my, mx + 7, my - 3, 1.1, 0x8000);
+  }
+  if (shape == 5) for (let i = 0; i < 3; i++) g.drawLine(Math.trunc(x + d * (18 - i * 4) * k), Math.trunc(y - 5 * k), Math.trunc(x + d * (16 - i * 4) * k), Math.trunc(y + 5 * k), B);
+}
+
+function drawFishJunk(id, x, y, k) {
+  
+  let E = (a, b, rx, ry, c) => { g.fillEllipse(Math.trunc(x + a * k), Math.trunc(y + b * k), Math.max(1, Math.trunc(rx * k)), Math.max(1, Math.trunc(ry * k)), c); };
+  let R = (a, b, w, h, r, c) => { g.fillRoundRect(Math.trunc(x + a * k), Math.trunc(y + b * k), Math.max(1, Math.trunc(w * k)), Math.max(1, Math.trunc(h * k)), Math.max(1, Math.trunc(r * k)), c); };
+  let T = (x1, y1, x2, y2, x3, y3, c) => { g.fillTriangle(Math.trunc(x + x1 * k), Math.trunc(y + y1 * k), Math.trunc(x + x2 * k), Math.trunc(y + y2 * k), Math.trunc(x + x3 * k), Math.trunc(y + y3 * k), c); };
+  switch (id) {
+    case 0:
+      R(-22, -44, 34, 62, 7, 0x8A45);
+      R(-22, 2, 68, 28, 11, 0x8A45);
+      R(-22, 24, 68, 8, 1, 0x4204);
+      R(-26, -48, 42, 11, 4, 0xB3C8);
+      for (let i = 0; i < 3; i++) g.drawWideLine(x - 2 * k, y + (-24 + i * 12) * k, x + 13 * k, y + (-28 + i * 12) * k, 1.6 * k, 0xFFF5);
+      break;
+    case 1:
+      R(-20, -28, 40, 56, 1, 0xBDF7);
+      E(0, 28, 20, 6, 0x9CD3);
+      R(-20, -14, 40, 28, 1, 0xF9A6);
+      drawFish(x, y, 0.36 * k, 1, 0, false);
+      E(0, -28, 20, 6, 0xE73C);
+      E(12, -42, 16, 7, 0xBDF7);
+      break;
+    case 2:
+      R(-10, -40, 24, 56, 7, 0xF810);
+      R(-34, 0, 48, 24, 11, 0xF810);
+      for (let i = 0; i < 3; i++) R(-10, -32 + i * 14, 24, 6, 1, TFT_WHITE);
+      E(-28, 12, 7, 7, TFT_WHITE);
+      break;
+    case 3:
+      E(4, 14, 38, 22, 0xFEA0);
+      E(-16, -14, 20, 20, 0xFEA0);
+      T(-34, -14, -52, -8, -34, -4, 0xFB40);
+      E(-22, -18, 3, 3, TFT_BLACK);
+      E(12, 10, 16, 9, 0xFD20);
+      break;
+    case 4:
+      E(0, -6, 20, 20, 0x9F1F);
+      E(0, -10, 8, 8, 0x4E0D);
+      E(-3, -11, 2, 2, TFT_BLACK);
+      E(3, -11, 2, 2, TFT_BLACK);
+      E(0, 6, 48, 13, 0x9CD3);
+      for (let i = 0; i < 4; i++) E(-30 + i * 20, 8, 3, 3, (Math.trunc(animSeconds() * 4) + i) % 2 ? 0xFFE0 : 0xF800);
+      break;
+    default:
+      E(-20, -28, 10, 10, 0xFEA0);
+      E(20, -28, 10, 10, 0xFEA0);
+      E(0, 0, 30, 30, 0xF800);
+      E(0, 0, 25, 25, TFT_WHITE);
+      g.drawWideLine(x, y, x, y - 16 * k, 2 * k, TFT_BLACK);
+      g.drawWideLine(x, y, x + 11 * k, y + 4 * k, 2 * k, TFT_BLACK);
+      break;
+  }
+}
+
+function fishHorizon(water) {
+  return water == WATER_ICE ? 262 : (water == WATER_SEA || water == WATER_DEEP ? 198 : 228);
+}
+
+function paintFishBackdrop(water, tod, grey) {
+  
+  const SKY1 = [ 0x8D1C, 0x5DFF, 0x3A33, 0x0846 ];
+  const SKY2 = [ 0xFEF4, 0xDFBF, 0xFCB0, 0x3A54 ];
+  const DEEP1 = [ 0x4D7D, 0x3E15, 0x3CBB, 0x2D9A, 0x0170, 0x2EB9, 0x1251 ];
+  const DEEP2 = [ 0x1A92, 0x1B2D, 0x11EF, 0x10AD, 0x00CB, 0x0B72, 0x0027 ];
+  let hz = fishHorizon(water);
+  let night = (tod == 3), dusk = (tod == 2);
+  let sky1 = SKY1[tod], sky2 = SKY2[tod];
+  if (grey) {
+    sky1 = mixColor(sky1, 0x7BEF, 0.55);
+    sky2 = mixColor(sky2, 0x9CD3, 0.55);
+  }
+  let shade = (c) => { return night ? mixColor(c, 0x0846, 0.6) : (dusk ? mixColor(c, 0x3A33, 0.35) : (grey ? mixColor(c, 0x7BEF, 0.3) : c)); };
+  for (let y = 0; y < hz; y += 4) g.fillRect(0, y, 320, 4, mixColor(sky1, sky2, y / hz));
+  if (night) {
+    for (let i = 0; i < 34; i++) drawTwinkle((i * 67) % 320, (i * 41) % (hz - 60), 1 + i % 2, 0xFFF5);
+    g.fillCircle(262, 64, 21, 0xFFF5);
+    g.fillCircle(272, 57, 19, mixColor(sky1, sky2, 0.25));
+  } else if (!grey) {
+    let sy = tod == 1 ? 70 : hz - 44;
+    g.fillCircle(tod == 0 ? 70 : 246, sy, 32, mixColor(sky2, 0xFF10, 0.6));
+    g.fillCircle(tod == 0 ? 70 : 246, sy, 26, 0xFFE8);
+  }
+  // Drugi brzeg
+  if (water == WATER_POND || water == WATER_LAKE) {
+    let tall = water == WATER_LAKE ? 96 : 56;
+    for (let i = 0; i < 5; i++) g.fillTriangle(i * 90 - 60, hz + 2, i * 90 + 40, hz + 2, i * 90 - 10, hz - tall - (i % 2) * 22, shade(water == WATER_LAKE ? 0x8C9A : 0x8DB5));
+    if (water == WATER_LAKE) for (let i = 0; i < 5; i++) g.fillTriangle(i * 90 - 24, hz - tall - (i % 2) * 22 + 27, i * 90 + 4, hz - tall - (i % 2) * 22 + 27, i * 90 - 10, hz - tall - (i % 2) * 22, shade(TFT_WHITE));
+    for (let i = 0; i < 13; i++) {
+      let x = i * 27 - 6;
+      for (let k = 0; k < 3; k++) g.fillTriangle(x - 13 + k * 3, hz + 4 - k * 13, x + 13 - k * 3, hz + 4 - k * 13, x, hz - 22 - k * 13, shade(k % 2 ? 0x2C86 : 0x3CEA));
+    }
+  } else if (water == WATER_RIVER) {
+    for (let i = 0; i < 4; i++) g.fillEllipse(i * 110 - 10, hz + 12, 84, 46 + (i % 2) * 14, shade(i % 2 ? 0x7E8D : 0x6DC8));
+    for (let i = 0; i < 4; i++) {
+      let x = 60 + i * 78;
+      g.fillRect(x - 4, hz - 46, 8, 42, shade(0x8AE5));
+      g.fillCircle(x, hz - 58, 23, shade(0x3CEA));
+      g.fillCircle(x - 14, hz - 48, 16, shade(0x4D6B));
+      g.fillCircle(x + 14, hz - 48, 16, shade(0x4D6B));
+    }
+    g.fillRoundRect(196, hz - 40, 66, 40, 3, shade(0xFFDA)); // mlyn
+    g.fillTriangle(188, hz - 38, 270, hz - 38, 229, hz - 72, shade(0xC2E8));
+    g.fillCircle(264, hz - 12, 21, shade(0x8A22));
+    g.fillCircle(264, hz - 12, 14, shade(0xB3C8));
+  } else if (water == WATER_SEA) {
+    g.fillTriangle(196, hz - 6, 246, hz - 6, 222, hz - 74, shade(TFT_WHITE));
+    g.fillTriangle(218, hz - 6, 218, hz - 82, 186, hz - 14, shade(0xF9A6));
+    g.fillRoundRect(182, hz - 8, 76, 14, 6, shade(0xA2C5));
+  } else if (water == WATER_REEF) {
+    g.fillEllipse(250, hz + 6, 96, 26, shade(0xF6F0));
+    for (let i = 0; i < 2; i++) {
+      let x = 232 + i * 44, top = hz - 78 + i * 20;
+      for (let k = 0; k < 9; k++) g.fillCircle(x + k * k / 7, top + 8 + k * 9, 4, shade(0xA2C5));
+      for (let k = 0; k < 6; k++) g.fillTriangle(x, top + 4, x, top + 13, Math.trunc(x + Math.cos(k * 0.66 - 0.1) * 42), Math.trunc(top + 12 - Math.sin(k * 0.66 - 0.1) * 24 + Math.abs(k - 2) * 4), shade(k % 2 ? 0x3CEA : 0x2C86));
+    }
+  } else if (water == WATER_DEEP) {
+    g.fillTriangle(196, hz + 4, 304, hz + 4, 252, hz - 34, shade(0x6B6D));
+    g.fillRect(240, hz - 98, 24, 74, shade(TFT_WHITE));
+    for (let i = 0; i < 3; i++) g.fillRect(240, hz - 88 + i * 24, 24, 12, shade(0xF800));
+    g.fillRect(238, hz - 112, 28, 16, 0xFFE0);
+    g.fillTriangle(234, hz - 111, 270, hz - 111, 252, hz - 128, shade(0xC800));
+  } else {
+    for (let i = 0; i < 4; i++) g.fillTriangle(i * 110 - 50, hz + 4, i * 110 + 90, hz + 4, i * 110 + 18, hz - 74 + (i % 2) * 20, shade(0xBE1D));
+    for (let i = 0; i < 7; i++) {
+      let x = i * 50 + 6;
+      for (let k = 0; k < 3; k++) g.fillTriangle(x - 13 + k * 3, hz + 4 - k * 12, x + 13 - k * 3, hz + 4 - k * 12, x, hz - 20 - k * 12, shade(k == 2 ? TFT_WHITE : 0x4D50));
+    }
+  }
+  // Woda albo lod
+  if (water == WATER_ICE) {
+    for (let y = hz; y < 480; y += 4) g.fillRect(0, y, 320, 4, mixColor(shade(0xEF9F), shade(0xAE3D), (y - hz) / 220.0));
+    g.fillEllipse(222, 356, 82, 33, shade(0x5D1B));
+    g.fillEllipse(222, 360, 75, 29, 0x0170);
+    return;
+  }
+  for (let y = hz; y < 480; y += 4) g.fillRect(0, y, 320, 4, mixColor(shade(DEEP1[water]), shade(DEEP2[water]), (y - hz) / (480 - hz)));
+  g.fillRect(0, 318, 150, 14, shade(0xB44A)); // pomost
+  for (let i = 0; i < 6; i++) g.fillRect(i * 26 + 24, 318, 2, 14, shade(0x8AA6));
+  g.fillRect(0, 332, 150, 5, shade(0x8AA6));
+  for (let i = 0; i < 2; i++) g.fillRect(30 + i * 82, 336, 12, 60, shade(0x8AA6));
+}
+
+function drawFishAir(water, tod, when) {
+  
+  let t = animSeconds();
+  let hz = fishHorizon(water);
+  if (water != WATER_ICE) {
+    let flow = water == WATER_RIVER ? 26.0 : (water == WATER_DEEP ? 14.0 : 8.0);
+    let foam = mixColor(tod == 3 ? 0x2A8F : 0x5D9F, TFT_WHITE, tod == 3 ? 0.25 : 0.5);
+    for (let r = 0; r < 7; r++) {
+      for (let i = 0; i < 5; i++) {
+        let x = fmodf(i * 78 + r * 31 + t * (flow + r * 3), 390) - 34, y = hz + 14 + r * r * 4 + r * 12;
+        if (y > 312 && y < 400 && x < 150) continue;
+        g.fillRoundRect(x, y, 22 + r * 3, 2, 1, foam);
+      }
+    }
+  }
+  if (tod == 3) {
+    if (water == WATER_ICE) { // zorza
+      for (let i = 0; i < 4; i++) {
+        for (let x = 0; x < 320; x += 8) g.fillRect(x, 92 + i * 8 + Math.trunc(Math.sin(x * 0.022 + t + i * 0.4) * 18), 8, 6, i % 2 ? 0x1C6C : 0x3472);
+      }
+    }
+    for (let i = 0; i < 5; i++) drawTwinkle((i * 83 + 20) % 300, 40 + (i * 37) % 90, 2 + Math.trunc(animLoop(1.7, i * 0.2) * 3), 0xFFF5);
+    if (water == WATER_DEEP) g.fillTriangle(252, hz - 104, Math.trunc(252 + Math.sin(t * 0.8) * 300), hz - 150, Math.trunc(252 + Math.sin(t * 0.8) * 300), hz - 100, 0x8C68);
+  } else {
+    for (let i = 0; i < 2; i++) {
+      let x = fmodf(t * 6 + i * 200, 400) - 40, y = 92 + i * 34;
+      g.fillEllipse(x, y, 25, 9, 0xEF7D);
+      g.fillCircle(x - 8, y - 7, 11, 0xEF7D);
+      g.fillCircle(x + 9, y - 5, 9, 0xEF7D);
+    }
+    if (water == WATER_SEA || water == WATER_REEF || water == WATER_DEEP) {
+      for (let i = 0; i < 2; i++) { // mewy
+        let x = fmodf(t * 17 + i * 170, 380) - 30, y = 118 + i * 24 + Math.trunc(Math.sin(t * 2 + i) * 6), flap = Math.trunc(Math.sin(t * 9 + i) * 5);
+        g.drawWideLine(x - 11, y - flap, x, y, 1.3, TFT_WHITE);
+        g.drawWideLine(x, y, x + 11, y - flap, 1.3, TFT_WHITE);
+      }
+    }
+  }
+  if ((when & WHEN_RAIN) != 0) {
+    for (let i = 0; i < 26; i++) {
+      let x = (i * 53 + Math.trunc(t * 40)) % 330, y = fmodf(i * 47 + t * 520, 480);
+      g.drawLine(x, y, x - 3, y + 11, 0x9E7F);
+    }
+  } else if ((when & WHEN_SNOW) != 0) {
+    for (let i = 0; i < 24; i++) g.fillCircle(fmodf(i * 53 + Math.sin(t + i) * 14 + 330, 330), fmodf(i * 47 + t * 46, 480), 2, TFT_WHITE);
+  }
+}
+
+function drawFishRod(hx, hy, bx, by, pull) {
+  
+  const WOOD = [ 0x8AC5, 0x9DE4, 0x3C9F, 0xFEA0 ];
+  let tx = hx + 64, ty = hy - 70 + pull * 26, px = hx, py = hy;
+  for (let i = 1; i <= 10; i++) {
+    let q = i / 10.0, x = hx + (tx - hx) * q, y = hy + (ty - hy) * q - Math.sin(q * Math.PI) * (10 + pull * 16);
+    g.drawWideLine(px, py, x, y, 2.6 - q * 1.7, WOOD[fishRodLevel()]);
+    px = x;
+    py = y;
+  }
+  g.drawLine(px, py, bx, by, TFT_WHITE);
+}
+
+function drawFishBobber(x, y, sink) {
+  
+  let ring = animLoop(1.4, 0.0);
+  g.drawEllipse(x, y + 4, 14 + Math.trunc(ring * 16), 3 + Math.trunc(ring * 4), TFT_WHITE);
+  let up = Math.trunc(14 * (1.0 - sink));
+  if (up < 2) return;
+  g.fillCircle(x, y - up / 2, 7, 0xF800);
+  g.fillRect(x - 7, y - up / 2, 15, 4, TFT_WHITE);
+  g.fillRect(x - 1, y - up / 2 - 13, 3, 8, 0xF800);
+}
+
+function drawFishSplash(x, y) {
+  
+  for (let i = 0; i < 14; i++) {
+    let u = animLoop(0.9, i / 14.0);
+    g.fillCircle(Math.trunc(x + (i - 6.5) * (5 + u * 9)), Math.trunc(y - Math.sin(u * Math.PI) * (26 + i % 4 * 9)), 4 - Math.trunc(u * 2), i % 2 ? TFT_WHITE : 0x9E7F);
+  }
+}
+
+function drawFishLabel(text, cx, cy, bg, fg) {
+  
+  let w = userTextWidth(text, 1) + 20;
+  g.fillRoundRect(cx - w / 2, cy - 11, w, 22, 10, bg);
+  g.setTextDatum(D_middle_center);
+  g.setTextSize(1);
+  g.setTextColor(fg);
+  drawTxt(g, text, cx, cy);
+}
+
+function drawFishTitle(text, cx, y, size, color) {
+  
+  g.setTextDatum(D_middle_center);
+  g.setTextSize(size);
+  g.setTextColor(TFT_WHITE);
+  for (let i = 0; i < 4; i++) drawTxt(g, text, cx + (i == 0 ? -2 : (i == 1 ? 2 : 0)), y + (i == 2 ? -2 : (i == 3 ? 2 : 0)));
+  g.setTextColor(color);
+  drawTxt(g, text, cx, y);
+}
+
+function drawFishingScene() {
+  
+  let t = animSeconds(), since = (millis() - fishing.phaseMs) / 1000.0;
+  let tod = fishTod(fishing.when), ph = fishing.phase;
+  let ice = (fishing.water == WATER_ICE);
+  drawFishBackdrop(fishing.water, tod);
+  drawFishAir(fishing.water, tod, fishing.when);
+  let bx = 240, by = 358, sink = 0.12 + 0.1 * Math.sin(t * 4), pull = 0;
+
+  if (ph == FISH_WAIT || ph == FISH_BITE) { // cienie krazace pod woda
+    if (!ice) {
+      drawFish(fmodf(t * 22, 400) - 40, 424, 0.5, 1, 0, true);
+      drawFish(360 - fmodf(t * 17 + 160, 400), 452, 0.36, -1, 2, true);
+    }
+    if (fishing.water == WATER_RIVER) bx += Math.sin(t * 0.9) * 14;
+  }
+  if (ph == FISH_CAST) { by = 300 + Math.sin(t * 2) * 4; bx = 226; }
+  if (ph == FISH_WAIT && since < 0.6) { // splawik leci
+    let q = since / 0.6;
+    bx = 212 + (bx - 212) * q;
+    by = 210 + (by - 210) * q - Math.sin(q * Math.PI) * 40;
+  }
+  if (ph == FISH_WAIT && fishing.nibbleMs != 0) {
+    let n = (millis() - fishing.phaseMs) / 1000.0 - fishing.nibbleMs / 1000.0;
+    if (n > 0 && n < 0.5) { sink = 0.55 * Math.sin(n / 0.5 * Math.PI); pull = 0.12; }
+  }
+  if (ph == FISH_BITE) { sink = 1.0; pull = 0.55 + 0.2 * Math.sin(t * 30); }
+  if (ph == FISH_FIGHT) {
+    bx = 214 + Math.sin(t * 3.1) * (22 + fishing.progress * 6);
+    by = 366 - fishing.progress * 14 + Math.sin(t * 2.3) * 8;
+    pull = fishing.pressed ? 1.1 : 0.75;
+    if (fishing.kind == CATCH_FISH) drawFish(bx, by + 26, 0.62 + 0.05 * FISH_KINDS[fishing.id].rar, Math.sin(t * 3.1 + 1.57) > 0 ? 1 : -1, fishing.id, true);
+    drawFishSplash(bx, by + 4);
+  }
+  drawFishAngler(bx, by, pull, ice);
+  if (ph != FISH_FIGHT) drawFishBobber(bx, by, sink);
+  else g.drawEllipse(bx, by + 6, 26, 6, TFT_WHITE);
+  g.setTextDatum(D_middle_center);
+
+  if (ph == FISH_CAST) {
+    let p = fishPowerNow();
+    g.fillRoundRect(48, 58, 224, 22, 11, TFT_WHITE);
+    g.fillRoundRect(52, 62, 216, 14, 7, 0xCE79);
+    g.fillRoundRect(226, 62, 42, 14, 7, 0x5FEA);
+    if (p > 0.05) g.fillRoundRect(52, 62, Math.max(14, Math.trunc(216 * p)), 14, 7, p > 0.8 ? 0x05E8 : (p > 0.4 ? 0xFD20 : 0x3C9F));
+    drawFishTitle(FISH_WATER_NAME[fishing.water], 160, 34, 3, 0xC800);
+    if (fishing.early != 0) drawFishLabel(fishing.early == 1 ? "Za wcześnie! Czekaj, aż spławik zniknie" : (fishing.early == 2 ? "Za późno, zjadła przynętę i uciekła" : "Uciekła! Następna będzie Twoja"), 160, 104, 0xF800, TFT_WHITE);
+    drawFishLabel(fishCastHint(), 160, 460, TFT_WHITE, 0x2104);
+  } else if (ph == FISH_WAIT) {
+    drawFishTitle(FISH_WATER_NAME[fishing.water], 160, 34, 3, 0xC800);
+    drawFishLabel("Czekaj, aż spławik zniknie cały...", 160, 460, TFT_WHITE, 0x2104);
+  } else if (ph == FISH_BITE) {
+    drawFishTitle("BIERZE!", 160, 60 + Math.trunc(Math.sin(t * 26) * 3), 5, 0xF800);
+    drawFishLabel(fishBiteHint(), 160, 460, 0xF800, TFT_WHITE);
+  } else {
+    let rar = FISH_KINDS[fishing.id].rar;
+    g.fillRoundRect(276, 62, 32, 308, 13, TFT_WHITE);
+    g.fillRoundRect(280, 66, 24, 300, 10, 0x2A8F);
+    let half = fishBarHalf(rar, fishRodLevel());
+    let cy = 366 - Math.trunc(fishing.barPos * 300), hh = Math.trunc(half * 300);
+    g.fillRoundRect(281, cy - hh, 22, hh * 2, 7, fishing.inside ? 0x5FEA : 0x3CA8);
+    drawFish(292, 366 - fishing.fishPos * 300, 0.3, 1, fishing.id, false);
+    drawFishTitle(fishing.inside ? "Dobrze!" : "Ucieka!", 138, 40, 4, fishing.inside ? 0x0500 : 0xF800);
+    g.fillRoundRect(28, 66, 220, 20, 9, TFT_WHITE);
+    let fill = Math.trunc(212 * Math.max(0.0, Math.min(1.0, fishing.progress)));
+    if (fill > 8) g.fillRoundRect(32, 70, fill, 12, 6, fishing.progress < 0.25 ? 0xF800 : 0xF810);
+    drawMiniHeart(32 + fill, 76, 11, 0xF800);
+    drawFishLabel("Trzymaj = pasek w górę, puść = w dół", 140, 460, TFT_WHITE, 0x2104);
+  }
+}
+
+function drawHatArt(art, x, y, u) {
+  if (art == HAT_NONE) return;
+  
+  let X = (v) => { return Math.round(x + v * u); };
+  let Y = (v) => { return Math.round(y - v * u); };
+  let L = (v) => { return Math.max(1, Math.round(v * u)); };
+  // Polkule rysuja sie jako kolo uciete na linii czola
+  const hatTop = () => g.setClipRect(0, -200, 320, Y(0) + 200), hatDone = () => g.clearClipRect();
+  switch (art) {
+    case HAT_BOWLER:
+      g.fillRoundRect(X(-0.66), Y(0.95), L(1.32), L(0.95), L(0.35), 0xC800);
+      g.fillRect(X(-0.66), Y(0.36), L(1.32), L(0.2), 0xFFE0);
+      g.fillEllipse(X(0), Y(0.04), L(1.08), L(0.2), 0x9804);
+      break;
+    case HAT_WINTER:
+      g.fillCircle(X(0), Y(0.16), L(0.94), 0x2C1C);
+      g.fillRoundRect(X(-1.04), Y(0.26), L(2.08), L(0.42), L(0.18), TFT_WHITE);
+      for (let i = -2; i <= 2; i++) g.drawFastVLine(X(i * 0.36), Y(0.2), L(0.3), 0xBDF7);
+      g.fillCircle(X(0), Y(1.16), L(0.27), TFT_WHITE);
+      break;
+    case HAT_CROWN:
+      for (let i = -1; i <= 1; i++) {
+        g.fillTriangle(X(i * 0.62 - 0.36), Y(0.2), X(i * 0.62 + 0.36), Y(0.2), X(i * 0.7), Y(i == 0 ? 1.15 : 0.92), 0xFEA0);
+        g.fillCircle(X(i * 0.7), Y(i == 0 ? 1.15 : 0.92), L(0.12), i == 0 ? 0xF800 : 0x3C9F);
+      }
+      g.fillRoundRect(X(-0.98), Y(0.32), L(1.96), L(0.36), L(0.08), 0xFEA0);
+      for (let i = -2; i <= 2; i++) g.fillCircle(X(i * 0.4), Y(0.13), L(0.08), (i % 2) ? 0x3C9F : 0xF810);
+      break;
+    case HAT_TOP:
+      g.fillRect(X(-0.6), Y(1.35), L(1.2), L(1.35), 0x2104);
+      g.fillEllipse(X(0), Y(1.35), L(0.6), L(0.12), 0x39E7);
+      g.fillRect(X(-0.6), Y(0.36), L(1.2), L(0.22), 0xC800);
+      g.fillEllipse(X(0), Y(0.04), L(1.05), L(0.18), 0x2104);
+      break;
+    case HAT_FLOWERS: {
+      const PETAL = [ 0xF810, 0xFFE0, TFT_WHITE, 0xFB56, 0x9D7F, 0xF800, 0xFD20 ];
+      for (let i = 0; i < 9; i++) g.fillCircle(X(-1.0 + i * 0.25), Y(0.16 + 0.24 * Math.sin((i + 0.5) / 9.0 * Math.PI)), L(0.15), 0x3C45);
+      for (let i = 0; i < 7; i++) {
+        let px = X(-0.93 + i * 0.31), py = Y(0.14 + 0.28 * Math.sin((i + 0.5) / 7.0 * Math.PI));
+        for (let j = 0; j < 5; j++) g.fillCircle(px + Math.round(Math.cos(j * 1.257) * 0.12 * u), py + Math.round(Math.sin(j * 1.257) * 0.12 * u), L(0.11), PETAL[i]);
+        g.fillCircle(px, py, L(0.08), i == 1 ? 0xFC60 : 0xFEC0);
+      }
+      break;
+    }
+    case HAT_PARTY:
+      g.fillTriangle(X(-0.62), Y(0.05), X(0.62), Y(0.05), X(0), Y(1.6), 0x05BF);
+      for (let i = 0; i < 5; i++) g.fillCircle(X(-0.28 + (i % 3) * 0.28), Y(0.25 + i * 0.2), L(0.09), (i % 2) ? 0xFFE0 : 0xF810);
+      g.fillCircle(X(0), Y(1.6), L(0.18), 0xFFE0);
+      break;
+    case HAT_VIKING:
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillTriangle(X(s * 0.78), Y(0.6), X(s * 0.86), Y(0.16), X(s * 1.5), Y(1.1), 0xFF5A);
+        g.fillTriangle(X(s * 1.2), Y(0.62), X(s * 1.36), Y(0.74), X(s * 1.44), Y(1.3), 0xFF5A);
+      }
+      hatTop();
+      g.fillCircle(X(0), Y(0), L(0.95), 0x9492);
+      hatDone();
+      g.fillRect(X(-0.98), Y(0.18), L(1.96), L(0.26), 0xCD0B);
+      g.fillRect(X(-0.1), Y(0.92), L(0.2), L(0.9), 0xCD0B);
+      break;
+    case HAT_CHEF:
+      for (let i = -1; i <= 1; i++) g.fillCircle(X(i * 0.52), Y(0.86 + (i == 0 ? 0.16 : 0.0)), L(0.46) + 1, 0xBDF7);
+      g.fillRect(X(-0.72) - 1, Y(0.75), L(1.44) + 2, L(0.75) + 1, 0xBDF7);
+      for (let i = -1; i <= 1; i++) g.fillCircle(X(i * 0.52), Y(0.86 + (i == 0 ? 0.16 : 0.0)), L(0.46), TFT_WHITE);
+      g.fillRect(X(-0.72), Y(0.75), L(1.44), L(0.75), TFT_WHITE);
+      g.fillRect(X(-0.72), Y(0.16), L(1.44), L(0.18), 0xCE79);
+      break;
+    case HAT_MINER:
+      hatTop();
+      g.fillCircle(X(0), Y(0), L(0.98), 0xFE20);
+      hatDone();
+      g.fillEllipse(X(0), Y(0.02), L(1.14), L(0.16), 0xD4C0);
+      g.fillCircle(X(0), Y(0.5), L(0.28), 0x8410);
+      g.fillCircle(X(0), Y(0.5), L(0.2), 0xFFF5);
+      break;
+    case HAT_WIZARD:
+      g.fillTriangle(X(-0.74), Y(0.05), X(0.74), Y(0.05), X(0.22), Y(1.95), 0x41B4);
+      g.fillEllipse(X(0), Y(0.04), L(1.2), L(0.2), 0x41B4);
+      g.fillRect(X(-0.66), Y(0.34), L(1.32), L(0.17), 0xFEA0);
+      for (let i = 0; i < 4; i++) drawTwinkle(X(-0.24 + (i % 2) * 0.4 + i * 0.05), Y(0.58 + i * 0.3), L(0.12), 0xFFE0);
+      break;
+    case HAT_CAP:
+      hatTop();
+      g.fillCircle(X(0), Y(0), L(0.94), 0x1C9F);
+      hatDone();
+      g.fillEllipse(X(0.95), Y(0.02), L(0.72), L(0.16), 0x133A);
+      g.fillCircle(X(0), Y(0.93), L(0.1), 0x133A);
+      g.fillCircle(X(0.1), Y(0.45), L(0.24), TFT_WHITE);
+      drawMiniHeart(X(0.1), Y(0.45), Math.max(2, L(0.15)), 0xF800);
+      break;
+    default:
+      for (let i = 0; i <= 10; i++) {
+        let a = Math.PI + i * Math.PI / 10.0;
+        g.fillCircle(X(Math.cos(a) * 1.12), Y(-Math.sin(a) * 1.0 - 0.3), L(0.13), 0x3186);
+      }
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillRoundRect(X(s * 1.14 - 0.2), Y(-0.1), L(0.4), L(0.72), L(0.16), 0xF810);
+        g.fillRoundRect(X(s * 1.02 - 0.1), Y(-0.16), L(0.2), L(0.6), L(0.08), 0x3186);
+      }
+      break;
+  }
+}
+
+function drawEyesArt(art, x, y, dx, r) {
+  if (art == EYES_NONE) return;
+  
+  let radius = Math.max(2, Math.round(r));
+  for (let s = -1; s <= 1; s += 2) {
+    let ex = Math.round(x + s * dx), ey = Math.round(y);
+    if (art == EYES_GLASSES) {
+      for (let k = 0; k < Math.max(1, radius / 5 + 1); k++) g.drawCircle(ex, ey, radius - k, 0x2104);
+    } else if (art == EYES_SUN) {
+      g.fillRoundRect(ex - radius, ey - Math.trunc(r * 0.72), radius * 2, Math.trunc(r * 1.5), Math.max(1, radius / 2), 0x18E3);
+      g.drawLine(ex - radius / 2, ey - Math.trunc(r * 0.3), ex, ey - Math.trunc(r * 0.45), 0x9CD3);
+    } else if (art == EYES_HEARTS) {
+      drawMiniHeart(ex, ey, radius + 1, 0xF800);
+      g.fillCircle(ex - radius / 3, ey - radius / 3, Math.max(1, radius / 5), 0xFDB6);
+    } else if (s > 0) {
+      for (let k = 0; k < 2; k++) g.drawCircle(ex, ey, radius - k, 0xFEA0);
+      g.drawLine(ex + radius, ey, ex + radius + 2, ey + radius * 2, 0xFEA0);
+    }
+  }
+  if (art != EYES_MONOCLE) g.fillRect(Math.trunc(x - dx + r) - 1, y - 2, Math.max(2, Math.trunc(dx * 2 - r * 2) + 2), Math.max(1, Math.trunc(r * 0.25)), art == EYES_HEARTS ? 0xC800 : 0x2104);
+}
+
+function drawKacper(x, foot, k, o) {
+  
+  let rgb = (r, gr, b) => { return (((r >> 3) << 11) | ((gr >> 2) << 5) | (b >> 3)); };
+  let SKIN = rgb(255, 214, 188), SHADE = rgb(240, 184, 156), HAIR = rgb(92, 60, 40), DARK = rgb(66, 42, 28), LIGHT = rgb(142, 96, 62);
+  let GREY = rgb(158, 160, 166), GREY2 = rgb(122, 124, 132), LIP = rgb(196, 86, 92), MOUTH = rgb(150, 50, 60), PINK = rgb(255, 190, 170);
+  let outfit = o.outfit;
+  let shopBody = o.plain ? 0 : wornArt(SL_KAC_BODY);
+  if (shopBody > 0) outfit = 10 + shopBody;
+  let suit = (outfit == 13), space = (outfit == 15), puffy = (outfit == 1 || outfit == 14 || space);
+  let hoodie = (outfit <= 1);
+  let top = GREY, trim = GREY2, pants = rgb(38, 40, 52), shoes = TFT_WHITE;
+  switch (outfit) {
+    case 1: top = rgb(34, 34, 40); trim = rgb(66, 66, 76); break;
+    case 2: top = rgb(34, 44, 84); trim = rgb(24, 30, 62); break;
+    case 11: top = 0xC104; trim = 0x9042; break;
+    case 12: top = 0x05B6; trim = 0x0472; break;
+    case 13: top = 0x2126; trim = 0x3A0A; pants = 0x2126; shoes = 0x18C3; break;
+    case 14: top = 0xFE40; trim = 0xD500; shoes = 0xD500; break;
+    case 15: top = 0xEF7D; trim = 0xB5D7; pants = 0xEF7D; break;
+    case 16: top = 0xFBB4; trim = 0xE2CF; break;
+    default: break;
+  }
+
+  if (kacperClipOn) g.setClipRect(kacperClip[0], kacperClip[1], kacperClip[2], kacperClip[3]);
+  let X = (v) => { return x + v * k; };
+  let Y = (v) => { return foot - v * k; };
+  let N = (v) => { return Math.max(1, Math.round(v * k)); };
+  let E = (a, b, rx, ry, c) => { g.fillEllipse(Math.round(X(a)), Math.round(Y(b)), N(rx), N(ry), c); };
+  let L = (a, b, c, d, r, color) => {
+    if (!kacperClipOn) { g.drawWideLine(X(a), Y(b), X(c), Y(d), Math.max(0.6, r * k), color); return; }
+    // Szeroka linia zdejmuje przyciecie, dlatego w oknie auta i na portrecie sklada sie z kropek
+    let len = Math.sqrt((c - a) * (c - a) + (d - b) * (d - b)) * k;
+    let steps = Math.max(1, Math.trunc(len / Math.max(1.0, r * k)));
+    for (let i = 0; i <= steps; i++) g.fillCircle(Math.round(X(a + (c - a) * i / steps)), Math.round(Y(b + (d - b) * i / steps)), Math.trunc(r * k), color);
+  };
+  let T = (a, b, c, d, e, f, color) => {
+    g.fillTriangle(Math.round(X(a)), Math.round(Y(b)), Math.round(X(c)), Math.round(Y(d)), Math.round(X(e)), Math.round(Y(f)), color);
+  };
+  let R = (a, b, w, h, r, c) => { g.fillRoundRect(Math.round(X(a)), Math.round(Y(b)), N(w), N(h), N(r), c); };
+
+  // Nogi i buty
+  R(-19, 34, 17, 30, 5, pants);
+  R(2, 34, 17, 30, 5, pants);
+  E(-12, 4, 13, 6, shoes);
+  E(12, 4, 13, 6, shoes);
+  if (shoes == TFT_WHITE) {
+    L(-23, 1, -2, 1, 1.2, 0xCE79);
+    L(2, 1, 23, 1, 1.2, 0xCE79);
+  }
+
+  // Tulow
+  if (puffy) {
+    R(-31, 72, 62, 46, 17, top);
+    R(-29, 34, 58, 9, 4, trim);
+    if (!space) R(-29, 33, 58, 7, 3, top);
+    for (let i = 0; i < 3 && outfit == 1; i++) {
+      L(-28, 62 - i * 11, -8, 58 - i * 11, 1, trim);
+      L(28, 62 - i * 11, 8, 58 - i * 11, 1, trim);
+    }
+    if (outfit == 1) {
+      R(-9, 72, 18, 42, 3, GREY);
+      L(0, 70, 0, 32, 0.8, GREY2);
+    } else if (outfit == 14) {
+      for (let i = 0; i < 3; i++) E(0, 62 - i * 12, 2.4, 2.4, trim);
+    } else {
+      R(-13, 60, 26, 17, 3, 0x8410);
+      E(-6, 52, 3, 3, 0xF800);
+      E(2, 52, 3, 3, 0x05E0);
+      E(9, 52, 2, 2, 0xFFE0);
+    }
+  } else {
+    R(-26, 72, 52, 45, 14, top);
+    R(-24, 33, 48, 7, 3, trim);
+  }
+  if (outfit == 0) {
+    L(0, 60, 0, 28, 0.9, trim);
+    L(-19, 42, -9, 34, 1, trim);
+    L(19, 42, 9, 34, 1, trim);
+  } else if (outfit == 2) {
+    L(-10, 71, 10, 71, 2.6, trim);
+  } else if (outfit == 11) { // sweter: sniezynki i pasy
+    for (let i = 0; i < 6; i++) L(-22 + i * 8, 60, -18 + i * 8, 60, 1.6, TFT_WHITE);
+    for (let i = 0; i < 6; i++) L(-22 + i * 8, 40, -18 + i * 8, 40, 1.6, TFT_WHITE);
+    T(-8, 44, 8, 44, 0, 58, 0x2C86);
+    E(0, 58, 1.6, 1.6, 0xFFE0);
+  } else if (outfit == 12) { // hawajska
+    const SPOTS = [ [ -18, 62 ], [ -8, 50 ], [ 12, 60 ], [ 19, 48 ], [ -19, 42 ], [ 4, 40 ], [ 14, 38 ] ];
+    for (let i = 0; i < 7; i++) {
+      for (let j = 0; j < 5; j++) E(SPOTS[i][0] + Math.cos(j * 1.257) * 3, SPOTS[i][1] + Math.sin(j * 1.257) * 3, 2.2, 2.2, (i % 2) ? 0xFFE0 : 0xF810);
+      E(SPOTS[i][0], SPOTS[i][1], 1.4, 1.4, TFT_WHITE);
+    }
+    T(-9, 73, 9, 73, 0, 60, SKIN);
+  } else if (suit) {
+    T(-11, 73, 11, 73, 0, 44, TFT_WHITE);
+    T(-13, 73, -4, 73, 0, 42, trim);
+    T(13, 73, 4, 73, 0, 42, trim);
+    T(0, 66, -8, 70, -8, 62, 0xC800);
+    T(0, 66, 8, 70, 8, 62, 0xC800);
+    E(0, 38, 1.4, 1.4, trim);
+  } else if (outfit == 16) {
+    E(-4, 54, 5, 5, 0xF800);
+    E(4, 54, 5, 5, 0xF800);
+    T(-9, 53, 9, 53, 0, 42, 0xF800);
+  }
+
+  // Rece
+  let armR = puffy ? 9.0 : 7.5;
+  if (o.hug) {
+    for (let s = -1; s <= 1; s += 2) {
+      L(s * 22, 62, s * 30, 49, armR, top);
+      L(s * 30, 49, s * 20, 47, armR - 0.5, top);
+    }
+  } else {
+    for (let s = -1; s <= 1; s += 2) {
+      let a = (s < 0) ? o.armL : o.armR, th = a * 1.57;
+      let sx = s * 22, sy = 62, ex = sx + s * (3 + Math.sin(th) * 24), ey = sy - Math.cos(th) * 25;
+      let mx = (sx + ex) / 2 + s * (a > 1 ? 5 : 1), my = (sy + ey) / 2 - (a > 1 ? 4 : 0);
+      L(sx, sy, mx, my, armR, top);
+      L(mx, my, ex, ey, armR - 0.5, top);
+      if (outfit == 1) L(mx - 4, my + 3, mx + 4, my - 3, 1, trim);
+      if (outfit == 12) L((mx + ex) / 2, (my + ey) / 2, ex, ey, 5.5, SKIN);
+      if (s > 0) L(ex - 3.5, ey + 1, ex + 3.5, ey - 1, 1.8, 0xCE9B); // zegarek
+      E(ex + (ex - mx) * 0.38, ey + (ey - my) * 0.38, 6.5, 6.5, space ? trim : SKIN);
+    }
+  }
+  if (hoodie) {
+    E(0, 73, 25, 10, GREY2);
+    E(0, 75, 21, 8, GREY);
+  } else if (outfit == 14) {
+    E(0, 73, 24, 9, trim);
+  }
+
+  // Szyja i glowa
+  let hx = o.tilt * 6;
+  let H = (a, b, rx, ry, c) => { E(a + hx, b, rx, ry, c); };
+  let hat = o.plain ? HAT_NONE : wornArt(SL_KAC_HAT);
+  let hood = o.hood && hoodie && (hat == HAT_NONE || hat == HAT_PHONES);
+  R(-7 + hx * 0.5, 80, 14, 14, 5, SHADE);
+  if (hood) {
+    H(0, 110, 39, 40, GREY2);
+    H(0, 110, 37, 38, GREY);
+  }
+  if (space) H(0, 112, 42, 43, trim);
+
+  // Czupryna z tylu
+  let CURL = [ [ -25, 112, 12 ], [ 25, 112, 12 ], [ -27, 122, 12 ], [ 27, 121, 12 ], [ -20, 133, 13 ], [ 20, 133, 13 ],
+                                     [ -9, 140, 13 ], [ 10, 141, 13 ], [ 0, 136, 16 ], [ -25, 106, 7 ], [ 25, 106, 7 ], [ 0, 124, 24 ] ];
+  let sway = animWave(3.9, 1.2), narrow = hood ? 0.85 : 1.0, drop = hood ? 3.0 : 0.0;
+  for (const c of CURL) H(c[0] * narrow + (c[1] > 125 ? sway : 0), c[1] - drop, c[2], c[2], DARK);
+  H(-25, 99, 5, 7, SHADE);
+  H(25, 99, 5, 7, SHADE);
+
+  // Twarz
+  H(0, 107, 24.5, 24, SKIN);
+  H(0, 95, 19, 18, SKIN);
+  H(-15, 94, 5, 3, PINK);
+  H(15, 94, 5, 3, PINK);
+  for (let s = -1; s <= 1; s += 2) {
+    let ex = s * 10;
+    if (o.mood == 1 || (o.mood == 2 && s > 0)) {
+      L(ex - 5 + hx, 101, ex + hx, 105, 1.4, DARK);
+      L(ex + hx, 105, ex + 5 + hx, 101, 1.4, DARK);
+    } else if (o.mood == 4) {
+      L(ex - 5 + hx, 102, ex + 5 + hx, 102, 1.3, DARK);
+    } else {
+      H(ex, 102, 5.8, o.mood == 3 ? 8 : 6.6, TFT_WHITE);
+      H(ex + o.look * 2, 101.5, 3.6, 4.6, rgb(112, 140, 116));
+      H(ex + o.look * 2.2, 101.5, 2, 2.8, TFT_BLACK);
+      H(ex + o.look * 2 + 1.2, 103.5, 1, 1, TFT_WHITE);
+    }
+    let up = (o.mood == 3 || o.mood == 1) ? 3 : 0, sad = (o.mood == 5) ? 3.5 : 0;
+    L(ex + s * 6 + hx, 110.5 + up - sad, ex + hx, 113 + up, 1.7, DARK);
+    L(ex + hx, 113 + up, ex - s * 5 + hx, 112 + up + sad * 0.6, 1.7, DARK);
+  }
+  L(hx, 99, 2.5 + hx, 94, 1, SHADE);
+  L(2.5 + hx, 94, -1 + hx, 93, 1, SHADE);
+  if (o.talk > 0.15) {
+    H(0, 87, 5.5, 1.5 + o.talk * 4, MOUTH);
+  } else if (o.mood == 3) {
+    H(0, 86, 3.5, 4.5, MOUTH);
+  } else if (o.mood == 2) {
+    H(0, 87, 3, 2.4, rgb(222, 96, 110));
+  } else if (o.mood == 1) {
+    H(0, 87, 7.5, 5, MOUTH);
+    R(-7 + hx, 92.5, 14, 4, 1, TFT_WHITE);
+    H(0, 84, 4, 1.8, rgb(236, 120, 130));
+  } else if (o.mood == 5) {
+    L(-7 + hx, 85, 0 + hx, 88.5, 1.3, LIP);
+    L(0 + hx, 88.5, 7 + hx, 85, 1.3, LIP);
+  } else {
+    L(-8 + hx, 89, -4 + hx, 86.5, 1.3, LIP);
+    L(-4 + hx, 86.5, 4 + hx, 86.5, 1.3, LIP);
+    L(4 + hx, 86.5, 9 + hx, 90, 1.3, LIP);
+  }
+
+  // Grzywka
+  let FRINGE = [ [ -25, 127, -26, 107 ], [ -19, 133, -21, 113 ], [ -12, 136, -16, 117 ], [ -5, 137, -9, 123 ], [ 2, 137, -3, 116 ],
+                                      [ 9, 136, 4, 122 ], [ 15, 134, 12, 115 ], [ 21, 130, 19, 119 ], [ 26, 124, 26, 106 ] ];
+  for (const f of FRINGE) {
+    T(f[0] - 6.2 + hx, f[1] - 1, f[0] + 6.2 + hx, f[1] - 1, f[2] + hx + sway * 0.5, f[3] - 2, HAIR);
+    H(f[0], f[1], 7.4, 6.2, HAIR);
+  }
+  for (const c of CURL) {
+    if (c[1] > 118 && c[2] < 20) H(c[0] * (hood ? 0.82 : 0.96) + sway, c[1] - drop - 0.5, c[2] - 2.5, c[2] - 2.5, HAIR);
+  }
+  let STRAND = [ [ -26, 128, -22, 112 ], [ -14, 142, -20, 126 ], [ -4, 145, -10, 126 ], [ 6, 146, 2, 126 ], [ 16, 142, 10, 124 ],
+                                      [ 24, 134, 18, 116 ], [ -20, 136, -12, 120 ], [ 12, 136, 16, 118 ], [ -2, 138, 4, 122 ] ];
+  for (let i = 0; i < 9; i++) L(STRAND[i][0] + hx + sway, STRAND[i][1], STRAND[i][2] + hx, STRAND[i][3], i % 3 == 0 ? 1.5 : 1.0, (i % 2) ? LIGHT : DARK);
+  if (hat == HAT_NONE && !hood && !space) {
+    L(-6 + hx + sway, 150, -12 + hx + sway * 2, 157, 0.9, HAIR);
+    L(4 + hx + sway, 151, 8 + hx + sway * 2, 158, 0.9, HAIR);
+    L(20 + hx + sway, 142, 29 + hx + sway * 2, 147, 0.9, HAIR);
+    L(-24 + hx + sway, 138, -33 + hx + sway * 2, 141, 0.9, HAIR);
+  }
+  if (hoodie) {
+    L(-6, 71, -7, 55, 1.1, TFT_WHITE);
+    L(6, 71, 7, 57, 1.1, TFT_WHITE);
+  }
+  if (hood) for (let s = -1; s <= 1; s += 2) L(s * 28, 92, s * 20, 76, 5, GREY);
+  if (space) { // kulisty helm
+    for (let i = 0; i < 3; i++) g.drawCircle(X(hx), Y(112), N(41) - i, 0xFFFF);
+    L(-26 + hx, 128, -18 + hx, 139, 1.6, TFT_WHITE);
+  }
+  if (!o.plain) {
+    if (o.mood != 4) drawEyesArt(wornArt(SL_KAC_EYES), X(hx), Y(102), 10 * k, 8 * k);
+    if (hat != HAT_NONE) drawHatArt(hat, X(hx), Y(hat == HAT_PHONES ? 118 : 129), 30 * k);
+  }
+  if (kacperClipOn) g.clearClipRect();
+}
+
+function drawSideCat(x, y, k, step, walking) {
+  
+  let kx = k * sideCatDir;
+  let px = (v) => { return x + Math.trunc(v * kx); };
+  let py = (v) => { return y + Math.trunc(v * k); };
+  let len = (v) => { return Math.max(1, Math.trunc(v * k + 0.5)); };
+  let swing = walking ? ((step % 4 < 2) ? 4 : -4) : 0;
+  let wave = (step % 4 < 2) ? 1 : -1;
+
+  const TAIL = [ [-15, -15], [-19, -17], [-22, -20], [-24, -24], [-25, -28], [-24, -32], [-22, -35] ];
+  for (let i = 0; i < 7; i++) {
+    g.fillCircle(px(TAIL[i][0] + (i > 2 ? wave * (i - 2) * 0.5 : 0)), py(TAIL[i][1]), len(3.4), catTailColor(i));
+  }
+  g.drawWideLine(px(-10), py(-9), px(-10 - swing), py(-2), 2 * k, CAT_STRIPE);
+  g.drawWideLine(px(9), py(-9), px(9 + swing), py(-2), 2 * k, CAT_CREAM);
+  g.fillEllipse(px(0), py(-14), len(17), len(8), CAT_ORANGE);
+  for (let i = 0; i < 4; i++) g.drawWideLine(px(-11 + i * 5), py(-20), px(-12 + i * 5), py(-14), 0.8 * k, CAT_STRIPE);
+  g.fillEllipse(px(13), py(-13), len(6), len(7), TFT_WHITE);
+  g.drawWideLine(px(-12), py(-10), px(-12 + swing), py(-2), 2 * k, CAT_ORANGE);
+  g.drawWideLine(px(12), py(-9), px(12 - swing), py(-2), 2 * k, TFT_WHITE);
+  g.fillEllipse(px(-11 + swing), py(-2), len(3), len(2), TFT_WHITE);
+  g.fillEllipse(px(13 - swing), py(-2), len(3), len(2), TFT_WHITE);
+
+  for (let side = -1; side <= 1; side += 2) {
+    g.fillTriangle(px(20 + side * 8), py(-26), px(20 + side * 2), py(-30), px(20 + side * 7), py(-36), CAT_ORANGE);
+  }
+  g.fillEllipse(px(20), py(-23), len(9), len(8), CAT_ORANGE);
+  for (let i = -1; i <= 1; i++) g.drawWideLine(px(20 + i * 2.5), py(-30), px(20 + i * 2.5), py(-27), 0.5 * k, CAT_STRIPE);
+  g.fillEllipse(px(22), py(-19), len(5), len(3), TFT_WHITE);
+  g.fillEllipse(px(22), py(-20), len(1.4), len(1), CAT_PINK);
+  g.fillEllipse(px(18), py(-24), len(1), len(1.6), TFT_BLACK);
+  g.fillEllipse(px(26), py(-24), len(1), len(1.6), TFT_BLACK);
+}
+
+function drawMiniHeart(cx, cy, r, color) {
+  
+  let r2 = Math.max(2, r / 2);
+  g.fillCircle(cx - r2, cy - r2 / 2, r2, color);
+  g.fillCircle(cx + r2, cy - r2 / 2, r2, color);
+  g.fillTriangle(cx - r, cy - r2 / 2 + 1, cx + r, cy - r2 / 2 + 1, cx, cy + r, color);
+}
+
+function drawTwinkle(x, y, r, color) {
+  
+  g.drawFastHLine(x - r, y, r * 2 + 1, color);
+  g.drawFastVLine(x, y - r, r * 2 + 1, color);
+  g.fillCircle(x, y, Math.max(1, r / 3), color);
+}
+
+function rollFishWeight(id, power) { const f = FISH_KINDS[id]; return Math.trunc(f.lo + (f.hi - f.lo) * Math.pow(randInt(10000) / 10000, 2.6 - power * 0.8)); }
+
+function drawBigCatHead(x, y, eyes) {
+  
+  for (let side = -1; side <= 1; side += 2) {
+    g.fillTriangle(x + side * 38, y - 10, x + side * 10, y - 32, x + side * 32, y - 56, CAT_ORANGE);
+    g.fillTriangle(x + side * 31, y - 22, x + side * 19, y - 31, x + side * 29, y - 46, CAT_PINK);
+  }
+  g.fillEllipse(x, y, 41, 35, CAT_ORANGE);
+  for (let i = -1; i <= 1; i++) {
+    g.drawWideLine(x + i * 10, y - 31 + Math.abs(i) * 2, x + i * 8, y - 19, 2, CAT_STRIPE);
+  }
+  g.fillEllipse(x, y + 15, 21, 14, TFT_WHITE);
+  g.fillTriangle(x - 6, y + 5, x + 6, y + 5, x, y + 12, CAT_PINK);
+  g.drawArc(x - 5, y + 13, 5, 4, 0, 180, 0x6A47);
+  g.drawArc(x + 5, y + 13, 5, 4, 0, 180, 0x6A47);
+
+  for (let side = -1; side <= 1; side += 2) {
+    g.drawWideLine(x + side * 39, y + 2, x + side * 30, y + 3, 1, CAT_STRIPE);
+    g.drawLine(x + side * 20, y + 12, x + side * 48, y + 7, TFT_WHITE);
+    g.drawLine(x + side * 20, y + 17, x + side * 47, y + 19, TFT_WHITE);
+    let ex = x + side * 17;
+    if (eyes == CAT_EYES_HAPPY) {
+      g.drawWideLine(ex - 7, y, ex, y - 7, 1.5, TFT_BLACK);
+      g.drawWideLine(ex, y - 7, ex + 7, y, 1.5, TFT_BLACK);
+      g.fillEllipse(x + side * 29, y + 10, 6, 4, CAT_PINK);
+    } else if (eyes == CAT_EYES_CLOSED) {
+      g.fillRect(ex - 7, y - 4, 15, 3, TFT_BLACK);
+    } else {
+      let look = (eyes == CAT_EYES_LEFT) ? -3 : ((eyes == CAT_EYES_RIGHT) ? 3 : 0);
+      g.fillEllipse(ex, y - 3, 7, 9, 0xC586);
+      g.fillEllipse(ex + look, y - 3, 3, 8, TFT_BLACK);
+      g.fillCircle(ex + 2 + look, y - 6, 1, TFT_WHITE);
+    }
+  }
+}
+
+function animWave(period, amp) {
+  return Math.sin(animSeconds() * (2.0 * Math.PI) / period) * amp;
+}
+
+function animLoop(period, offset) { const v = animSeconds() / period + offset; return v - Math.floor(v); }
+
+function mixColor(a, b, f) { f = Math.max(0, Math.min(1, f)); const m = (s, k) => ((a >> s) & k) + Math.trunc((((b >> s) & k) - ((a >> s) & k)) * f); return (m(11, 31) << 11) | (m(5, 63) << 5) | m(0, 31); }
+
+function catTailColor(i) { return i % 2 ? CAT_CREAM : CAT_ORANGE; }
+
+// --- stan: to, co wie ramka (adres), plus to, co jeszcze nie wyslane (telefon) ---
+const KEY='ryby1',DIG='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const int=(k,d)=>{const v=parseInt(Q.get(k),10);return Number.isFinite(v)?v:d};
+const RIVAL=(Q.get('p')||'Marta').slice(0,16);
+const weights=k=>{const s=Q.get(k)||'',o=Array(FISH_COUNT).fill(0);for(let i=0;i<FISH_COUNT&&i*3+3<=s.length;i++){let w=0;for(let j=0;j<3;j++)w=w*62+Math.max(0,DIG.indexOf(s[i*3+j]));o[i]=w}return o};
+const theirs=weights('m'),mine0=weights('k'),WARD=SHOP_ITEMS.map((x,i)=>({...x,id:i})).filter(x=>x.slot>=SL_KAC_BODY&&x.slot<=SL_KAC_EYES);
+const empty=()=>({earned:0,fish:{},buy:[],worn:null,waters:0});
+let store={cur:empty(),sent:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cur&&Array.isArray(s.sent))store=s}catch(e){}
+store.sent=store.sent.filter(d=>d.sid>int('l',0));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+save();
+const parts=()=>[...store.sent,store.cur];
+const best=i=>Math.max(mine0[i],...parts().map(d=>d.fish[i]||0));
+const waters=()=>parts().reduce((a,d)=>a|d.waters,int('w',1)|1);
+const owns=id=>{const n=WARD.findIndex(x=>x.id===id);return (Q.get('o')||'')[n]==='1'||parts().some(d=>d.buy.includes(id))};
+const wornBase=()=>{let w=(Q.get('e')||'').split('.').map(Number);if(w.length!==3||w.some(isNaN))w=[-1,-1,-1];for(const d of parts())if(d.worn)w=d.worn;return w.slice()};
+const wallet=()=>{let c=int('c',0);for(const d of parts()){c+=d.earned;for(const i of d.buy)c-=SHOP_ITEMS[i].price;for(let w=1;w<WATER_COUNT;w++)if(d.waters>>w&1)c-=FISH_NEED_COINS[w]}return Math.max(0,c)};
+let worn=wornBase(),trying=-1,place=0,screen='menu',luck=false,down=false,resultId=0,special=-1;
+function wornArt(slot){const k=slot-SL_KAC_BODY;if(k<0||k>2)return 0;const id=trying>=0&&SHOP_ITEMS[trying].slot===slot?trying:worn[k];return id>=0?SHOP_ITEMS[id].art:0}
+const fishRodLevel=()=>Math.min(3,Math.floor(kinds()/12));
+const inWater=w=>FISH_KINDS.reduce((n,f,i)=>n+(f.water===w&&best(i)>0),0),kinds=()=>FISH_KINDS.reduce((n,f,i)=>n+(best(i)>0),0);
+const kg=w=>w<100?w+' dag':(Math.floor(w/100)+','+String(w%100).padStart(2,'0')+' kg');
+const PART=['świt','dzień','zmierzch','noc','wiosna','lato','jesień','zima','deszcz','śnieg','słońce'];
+const whenText=m=>PART.filter((_,i)=>m>>i&1).join(', ')||'zawsze';
+function fishWhenNow(){
+  const d=new Date(),h=d.getHours(),m=d.getMonth()+1,dusk=(m>=11||m<=2)?15:(m>=5&&m<=8?20:18);
+  let w=h>=5&&h<8?WHEN_DAWN:h>=dusk&&h<dusk+2?WHEN_DUSK:h>=8&&h<dusk?WHEN_DAY:WHEN_NIGHT;
+  w|=m>=3&&m<=5?WHEN_SPRING:m>=6&&m<=8?WHEN_SUMMER:m>=9&&m<=11?WHEN_AUTUMN:WHEN_WINTER;
+  const luckOfDay=(Math.imul(d.getDate()*37+m*101+Math.floor(h/3)*13,2654435761)>>>0)%100; // pogoda losowana co 3 godziny
+  return w|(luckOfDay<28?(m===12||m<=2?WHEN_SNOW:WHEN_RAIN):WHEN_SUN)}
+function fishTod(w){return w&WHEN_DAWN?0:w&WHEN_DUSK?2:w&WHEN_NIGHT?3:1}
+function specialToday(){const d=new Date(),m=d.getMonth()+1,n=d.getDate();return m===12&&n>=23&&n<=26?56:m===2&&n>=13&&n<=15?57:-1}
+const iceOk=()=>!!(fishWhenNow()&WHEN_WINTER);
+const fishCastHint=()=>'Dotknij = zarzuć, dalej = rzadsze ryby',fishBiteHint=()=>'Dotknij! Teraz!';
+const newFishing=()=>({phase:FISH_MENU,phaseMs:NOW,water:place,when:fishWhenNow(),power:0,waitMs:0,nibbleMs:0,kind:0,id:0,weight:0,fishPos:.4,fishVel:0,fishGoal:.55,goalLeft:.9,barPos:.4,barVel:0,progress:.38,inside:true,cat:false,pressed:false,early:0,misses:0});
+let fishing=null;
+const back={};
+function drawFishBackdrop(water,tod){
+  const grey=!!(fishing.when&(WHEN_RAIN|WHEN_SNOW)),key=water*8+tod*2+(grey?1:0);
+  if(!back[key]){for(const k in back)delete back[k];const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const o=G;G=c.getContext('2d');G.setTransform(scale,0,0,scale,0,0);paintFishBackdrop(water,tod,grey);G=o;back[key]=c}
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(back[key],0,0);ctx.restore()}
+const look=o=>Object.assign({outfit:0,mood:0,armL:.15,armR:.15,look:0,tilt:0,talk:0,hood:false,hug:false,plain:false},o);
+const outfit=()=>fishing.when&(WHEN_WINTER|WHEN_AUTUMN)?1:0;
+function drawFishAngler(bx,by,pull,ice){
+  const foot=ice?344:322;sideCatDir=1;drawSideCat(26,foot-3,1.1,Math.trunc(animSeconds()*3),false);
+  drawKacper(88,foot,.82,look({outfit:outfit(),mood:fishing.phase===FISH_BITE?3:fishing.phase===FISH_FIGHT?(fishing.inside?1:3):0,look:1,armR:1.05+pull*.12,hood:!!(fishing.when&WHEN_RAIN)}));
+  drawFishRod(134,foot-57-pull*3,bx,by,pull);g.fillCircle(134,foot-57-pull*3,6,0xFEB7)}
+function setPhase(p){fishing.phase=p;fishing.phaseMs=NOW;last=0}
+function throwLine(){fishing.power=fishPowerNow();fishing.early=0;fishing.when=fishWhenNow();fishing.waitMs=2900+randInt(5200);fishing.nibbleMs=fishing.waitMs>3600&&randInt(100)<60?1300+randInt(fishing.waitMs-2600):0;setPhase(FISH_WAIT)}
+function bite(){
+  const r=randInt(1000);fishing.kind=CATCH_FISH;
+  if(!luck&&r<130){fishing.kind=CATCH_JUNK;fishing.id=r<30?JUNK_CAT:randInt(6)}
+  else{special=specialToday();fishing.id=special>=0&&randInt(100)<22?special:rollFish(fishing.water,fishing.when,fishing.power,0,fishRodLevel(),luck)}
+  setPhase(FISH_BITE);buzz('warning')}
+function landed(){
+  const id=resultId=fishing.id;setPhase(FISH_RESULT);buzz('success');
+  if(fishing.kind===CATCH_JUNK){luck=id===3;$('rName').textContent=FISH_JUNK_NAME[id];$('rWeight').textContent='';$('rText').textContent=id===JUNK_CAT?'Wpadł, bo podkradał ryby z wiadra.':FISH_JUNK_TEXT[id]}
+  else{luck=false;const f=FISH_KINDS[id],w=rollFishWeight(id,fishing.power),was=best(id),fresh=was===0;fishing.weight=w;
+    const pay=FISH_RAR_COINS[f.rar]*(fresh?2:1);store.cur.earned=Math.min(600,store.cur.earned+pay);if(w>(store.cur.fish[id]||0)&&w>was)store.cur.fish[id]=w;save();
+    $('rName').textContent=f.name;$('rWeight').textContent=kg(w);
+    const t=[FISH_RAR_NAME[f.rar],fresh?'nowy gatunek!':w>was?'Twój nowy rekord!':'Twój rekord: '+kg(was)];
+    if(theirs[id])t.push(w>theirs[id]?`cięższa niż ${RIVAL} (${kg(theirs[id])})`:`${RIVAL} ma ${kg(theirs[id])}`);
+    t.push('+'+pay+' monet');$('rText').textContent=t.join(' · ')}
+  screen='result';$('result').hidden=false;refresh()}
+let last=0;
+function stepGame(){
+  const t=NOW-fishing.phaseMs;
+  if(fishing.phase===FISH_WAIT&&t>=fishing.waitMs)bite();
+  else if(fishing.phase===FISH_BITE&&t>=1500){fishing.early=2;setPhase(FISH_CAST);buzz('error')}
+  else if(fishing.phase===FISH_FIGHT){
+    let dt=last?Math.min(.1,(NOW-last)/1000):.016;last=NOW;let s=0;const n=Math.max(1,Math.round(dt/.017));
+    for(let i=0;i<n&&!s;i++)s=stepFishFight(dt/n,down,FISH_KINDS[fishing.id].rar,fishRodLevel());
+    if(s>0)landed();else if(s<0){fishing.early=3;setPhase(FISH_CAST);buzz('error')}}}
+function press(){
+  down=true;fishing.pressed=true;const t=NOW-fishing.phaseMs;
+  if(fishing.phase===FISH_CAST&&t>250)throwLine();
+  else if(fishing.phase===FISH_WAIT&&t>700){fishing.early=1;setPhase(FISH_CAST)}
+  else if(fishing.phase===FISH_BITE){if(fishing.kind===CATCH_JUNK)landed();else{Object.assign(fishing,{fishPos:.4,fishGoal:.55,goalLeft:.9,barPos:.4,barVel:0,progress:.38,inside:true});setPhase(FISH_FIGHT)}}}
+function release(){down=false;if(fishing)fishing.pressed=false}
+function drawResultScene(){
+  const t=animSeconds(),fish=fishing.kind===CATCH_FISH,c=fish?FISH_RAR_COLOR[FISH_KINDS[resultId].rar]:0x3CBB,cy=170;
+  g.fillRect(0,0,320,480,mixColor(c,0xFFFF,.5));
+  for(let i=1;i<14;i+=2){const a=t*.4+i*Math.PI/7;g.fillTriangle(160,cy,160+Math.cos(a-.11)*520,cy+Math.sin(a-.11)*520,160+Math.cos(a+.11)*520,cy+Math.sin(a+.11)*520,mixColor(c,0xFFFF,.68))}
+  const q=Math.min(1,(NOW-fishing.phaseMs)/450),e=1-(1-q)*(1-q);g.fillCircle(160,cy,104*e,mixColor(c,0xFFFF,.85));g.fillCircle(160,cy,95*e,0xFFFF);
+  if(q>.4){if(fish){const f=FISH_KINDS[resultId];drawFish(166,cy+Math.sin(t*3)*6,(.95+.45*Math.sqrt((fishing.weight-f.lo)/Math.max(1,f.hi-f.lo)))*e,1,resultId,false)}
+    else if(resultId===JUNK_CAT)drawBigCatHead(160,cy+Math.sin(t*20)*1.5,CAT_EYES_CLOSED);else drawFishJunk(resultId,160+Math.sin(t*4)*5,cy,1.2)}
+  if(fish&&FISH_KINDS[resultId].rar>=3)for(let i=0;i<8;i++)drawTwinkle(160+Math.cos(i*.785+t)*112,cy+Math.sin(i*.785+t)*112,3+animLoop(1,i/8)*6,0xFFFF);
+  drawFishTitle(fish?FISH_RAR_NAME[FISH_KINDS[resultId].rar].toUpperCase()+'!':'Z DNA!',160,40,4,fish?c:0xC800)}
+function drawMenuScene(){
+  drawFishBackdrop(place,fishTod(fishing.when));drawFishAir(place,fishTod(fishing.when),fishing.when);
+  if(screen==='wardrobe'){const t=animSeconds();g.fillEllipse(160,236,74,11,0x2A8F);drawKacper(160,234,1.22,look({outfit:outfit(),mood:trying>=0?1:0,armR:1.5+.2*Math.sin(t*6)}));return}
+  const w=Math.sin(animSeconds()*1.7)*3;drawFishAngler(240+w,352,0,place===WATER_ICE);drawFishBobber(240+w,352,.15+.1*Math.sin(animSeconds()*4))}
+function frame(t){requestAnimationFrame(frame);NOW=Math.round(t)+1000;ctx.setTransform(scale,0,0,scale,0,0);
+  if(!fishing)fishing=newFishing();
+  if(screen==='game'){stepGame();if(screen==='game')drawFishingScene();else drawResultScene()}
+  else if(screen==='result')drawResultScene();else drawMenuScene();
+  g.clearClipRect()}
+function fit(){const w=innerWidth,h=$('app').clientHeight||innerHeight,k=Math.max(Math.min(w/320,h/480),Math.min(w/320,h/430)),d=Math.min(3,devicePixelRatio||1);cv.style.width=320*k+'px';cv.style.height=480*k+'px';cv.width=Math.round(320*k*d);cv.height=Math.round(480*k*d);scale=cv.width/320;for(const s in back)delete back[s]}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(screen==='game')press()});
+for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,release);
+addEventListener('keydown',e=>{if(e.key===' '&&screen==='game'){e.preventDefault();if(!e.repeat)press()}});addEventListener('keyup',e=>{if(e.key===' ')release()});
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',fit);try{tg.onEvent('viewportChanged',fit);tg.BackButton&&tg.BackButton.onClick(()=>open('menu'))}catch(e){}
+
+// --- panele ---
+const pics={};
+function pic(key,w,h,draw){ // maly obrazek z tych samych rysunkow co gra
+  if(pics[key])return pics[key];const c=document.createElement('canvas'),k=3;c.width=w*k;c.height=h*k;const o=G,s=scale;G=c.getContext('2d');G.setTransform(k,0,0,k,0,0);draw();G=o;scale=s;return pics[key]=c.toDataURL()}
+const fishPic=(id,dark)=>pic('f'+id+dark,130,74,()=>drawFish(68,FISH_KINDS[id].shape===8?50:38,.9*(FISH_KINDS[id].shape===8?.7:1),1,id,dark));
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e};
+const changed=()=>{const d=store.cur;return Object.keys(d.fish).length||d.earned||d.buy.length||d.worn||d.waters};
+function refresh(){
+  document.querySelectorAll('[data-coins]').forEach(e=>e.textContent=wallet()+' monet');
+  const w=fishWhenNow(),sp=specialToday();
+  $('now').textContent=`Teraz: ${whenText(w&1807)}. `+(sp>=0?`Dziś bierze ${FISH_KINDS[sp].name}!`:`Album: ${kinds()} z ${FISH_COUNT}.`)+(store.sent.length?' Poprzedni połów czeka, aż ramka go odbierze.':'');
+  $('go').textContent='Zarzuć wędkę: '+FISH_WATER_NAME[place].toLowerCase();
+  const n=Object.keys(store.cur.fish).length;$('send').disabled=!changed();
+  $('send').textContent=!changed()?'Nie ma jeszcze czego wysłać':(n?`Wyślij połów na ramkę (${n})`:'Zapisz zmiany na ramce')}
+function open(name){
+  if(name==='game'){fishing=newFishing();fishing.phase=FISH_CAST;try{tg.BackButton.show()}catch(e){}}
+  else if(screen==='game'||screen==='result')fishing=newFishing();
+  if(name==='menu')try{tg.BackButton.hide()}catch(e){}
+  if(name!=='wardrobe'){trying=-1;worn=wornBase()}
+  screen=name;$('app').classList.toggle('play',name==='game');document.querySelectorAll('.sheet').forEach(s=>s.hidden=s.id!==name);
+  if(name==='places')fillPlaces();if(name==='album')fillAlbum();if(name==='table')fillTable();if(name==='wardrobe')fillWardrobe();
+  refresh()}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));
+$('go').onclick=$('again').onclick=()=>open('game');
+function fillPlaces(){
+  const box=$('placeList');box.textContent='';
+  for(let i=0;i<WATER_COUNT;i++){
+    const free=waters()>>i&1,need=FISH_NEED_WATER[i],have=inWater(need),ready=(waters()>>need&1)&&have>=FISH_NEED_KINDS[i],cost=FISH_NEED_COINS[i],b=el('button','place'+(free?'':' locked'));
+    const frozen=i===WATER_ICE&&!iceOk();
+    b.innerHTML=`<img alt="" src="${fishPic(i*8+6,!best(i*8+6))}"><span><b>${FISH_WATER_NAME[i][0]+FISH_WATER_NAME[i].slice(1).toLowerCase()}</b><small>${free?(frozen?'czeka na zimę':`album ${inWater(i)} z 8`):`${FISH_WATER_NAME[need].toLowerCase()}: ${Math.min(have,FISH_NEED_KINDS[i])}/${FISH_NEED_KINDS[i]} gatunków i ${cost} monet`}</small></span>`;
+    b.setAttribute('aria-pressed',i===place);b.disabled=free?frozen:!(ready&&wallet()>=cost);
+    b.onclick=()=>{if(!free){store.cur.waters|=1<<i;save()}place=i;if(i===WATER_ICE&&!iceOk())place=0;open('menu')};box.append(b)}}
+function fillAlbum(){
+  $('albumTitle').textContent=`Album: ${kinds()} z ${FISH_COUNT}`;const box=$('albumList');box.textContent='';
+  for(let w=0;w<=WATER_COUNT;w++){box.append(el('h2','',FISH_WATER_NAME[w][0]+FISH_WATER_NAME[w].slice(1).toLowerCase()));const gr=el('div','grid');
+    FISH_KINDS.forEach((f,i)=>{if(f.water!==w)return;const h=best(i),c=el('div','cell',`<img alt="" src="${fishPic(i,!h)}"><b>${h?f.name:'???'}</b><span style="color:${col(FISH_RAR_COLOR[f.rar])}">${FISH_RAR_NAME[f.rar]}</span><br>${h?kg(h):w===WATER_COUNT?'w swoje dni':whenText(f.when)}`);c.style.borderColor=col(FISH_RAR_COLOR[f.rar]);gr.append(c)});box.append(gr)}}
+function fillTable(){
+  let a=0,b=0;const rows=[];
+  FISH_KINDS.forEach((f,i)=>{const m=best(i),t=theirs[i];if(!m&&!t)return;if(m&&t){if(m>t)a++;else if(t>m)b++}rows.push([f.name,m,t,Math.max(m,t)])});rows.sort((x,y)=>(!!y[1]+!!y[2])-(!!x[1]+!!x[2])||y[3]-x[3]);
+  const box=$('tableList');box.textContent='';const d=el('div','duel');d.append(el('div','','Ty'),el('span','',a),el('div','',':'),el('span','',b));const n=el('div');n.textContent=RIVAL;d.append(n);box.append(d);
+  const p=el('p','center');p.textContent=rows.length?'Punkt dostaje ten, kto ma cięższą sztukę danego gatunku.':'Jeszcze pusto. Pierwsza ryba otworzy tabelę.';box.append(p);
+  const t=el('table'),h=el('tr','','<th>Ryba</th><th>Ty</th>'),th=el('th');th.textContent=RIVAL;h.append(th);t.append(h);
+  for(const r of rows)t.append(el('tr','',`<td>${r[0]}</td><td class="${r[1]>r[2]?'win':''}">${r[1]?kg(r[1]):'-'}</td><td class="${r[2]>r[1]?'win':''}">${r[2]?kg(r[2]):'-'}</td>`));if(rows.length)box.append(t)}
+function fillWardrobe(){
+  const box=$('wearList'),top=box.scrollTop;box.textContent='';
+  [['Ubrania',SL_KAC_BODY],['Czapki',SL_KAC_HAT],['Okulary',SL_KAC_EYES]].forEach(([n,slot])=>{box.append(el('h2','',n));const gr=el('div','grid');
+    for(const it of WARD){if(it.slot!==slot)continue;const b=el('button','cell'),on=worn[slot-SL_KAC_BODY]===it.id;
+      const src=pic('w'+it.id,90,60,()=>{const o=trying,w=worn;worn=[-1,-1,-1];trying=it.id;if(slot===SL_KAC_BODY)drawKacper(45,58,.36,look({}));else drawKacper(45,96,.66,look({}));trying=o;worn=w});
+      b.innerHTML=`<img alt="" src="${src}"><b>${it.name}</b>${on?'na sobie':owns(it.id)?'masz':it.price+' monet'}`;b.setAttribute('aria-pressed',trying===it.id);b.onclick=()=>{trying=it.id;fillWardrobe()};gr.append(b)}
+    box.append(gr)});box.scrollTop=top;
+  const it=trying>=0?SHOP_ITEMS[trying]:null,on=it&&worn[it.slot-SL_KAC_BODY]===trying,d=$('wearDo');
+  d.disabled=!it||(!owns(trying)&&wallet()<it.price);d.textContent=!it?'Wybierz coś':on?'Zdejmij':owns(trying)?'Załóż':`Kup za ${it.price}`;
+  $('wearInfo').textContent=it?(!owns(trying)&&wallet()<it.price?`${it.name}: brakuje ${it.price-wallet()} monet`:it.name):'Dotknij, żeby przymierzyć.'}
+$('wearDo').onclick=()=>{const it=SHOP_ITEMS[trying],k=it.slot-SL_KAC_BODY,on=worn[k]===trying;if(!owns(trying))store.cur.buy.push(trying);worn[k]=on?-1:trying;store.cur.worn=worn.slice();save();if(on)trying=-1;fillWardrobe();refresh()};
+$('wearBack').onclick=()=>open('menu');
+$('send').onclick=()=>{
+  const d=store.cur,sid=Math.max(Math.floor(Date.now()/1000),...store.sent.map(x=>x.sid+1));
+  const text=`KF1|${sid}|${d.earned}|${Object.entries(d.fish).map(([i,w])=>i+':'+w).join(',')}|${d.buy.join(',')}|${d.worn?d.worn.join('.'):''}|${d.waters}`;
+  let ok=false;const before=JSON.stringify(store);
+  if(tg&&tg.platform&&tg.platform!=='unknown'){store.sent.push({...d,sid});store.cur=empty();save();try{tg.sendData(text);ok=true}catch(e){store=JSON.parse(before);save()}}
+  open('sentBox');$('sentText').textContent='Ramka zapisze połów, a okno zaraz się zamknie.';
+  setTimeout(async()=>{ // Telegram nie zamknal okna: wynik wraca do niewyslanych
+    store=JSON.parse(before);save();let c=false;try{await navigator.clipboard.writeText(text);c=true}catch(e){}
+    $('sentText').textContent=(c?'Telegram nie przyjął połowu. Skopiowałem go, wklej do czatu z botem: ':'Telegram nie przyjął połowu. Wyślij botowi tę wiadomość: ')+text;refresh()},ok?2500:0)};
+fit();open('menu');requestAnimationFrame(frame);
+</script>
+</body>
+</html>
