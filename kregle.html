@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kręgle Cynamona</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--ink:#24352c;--card:#fffbe9;--red:#d92b2f;--wood:#6b4a28}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#5fae3f;color:var(--ink);font:600 16px/1.35 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#app{height:var(--tg-viewport-stable-height,100dvh);display:flex;align-items:center;justify-content:center;position:relative}
+canvas{display:block;touch-action:none}
+.panel{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(20px,env(safe-area-inset-bottom))}
+.panel[hidden]{display:none}
+.card{background:var(--card);border:3px solid var(--wood);border-radius:20px;padding:18px;width:100%;max-width:360px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:800}
+.big{font-size:52px;line-height:1;font-weight:800;color:var(--red);margin:4px 0;font-variant-numeric:tabular-nums}
+p{margin:6px 0 0;font-weight:500}
+table{width:100%;border-collapse:collapse;margin:12px 0 2px;font-variant-numeric:tabular-nums}
+th{font-size:14px;font-weight:600;padding:2px;width:33%}td{padding:2px;font-size:15px;font-weight:500}
+tr.score td{font-size:32px;font-weight:800;color:var(--red);line-height:1.1}
+button{font:inherit;width:100%;min-height:50px;border:0;border-radius:14px;background:var(--red);color:#fff;margin-top:12px;cursor:pointer;touch-action:manipulation}
+button.second{background:#e7e0c4;color:var(--ink);min-height:44px;margin-top:8px}
+button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid #1e6fd9;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"><canvas id="c" aria-label="Tor do kręgli. Pierwsze dotknięcie wybiera kierunek, drugie siłę."></canvas>
+<div class="panel" id="start"><div class="card">
+  <h1 id="title">Kręgle Cynamona</h1>
+  <p id="intro"></p>
+  <table id="table"><tr><th id="me">Ty</th><th></th><th id="rival"></th></tr><tr class="score"><td id="w1">0</td><td>:</td><td id="w2">0</td></tr><tr><td id="r1"></td><td>rekord</td><td id="r2"></td></tr></table>
+  <button id="duel">Zagraj pojedynek</button><button id="train" class="second">Trening bez wysyłania</button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="endTitle"></h1><div class="big" id="endScore"></div><p id="endText"></p>
+  <button id="send">Wyślij wynik</button><button id="again" class="second">Jeszcze raz</button>
+</div></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),Q=new URLSearchParams(location.search);
+const tg=window.Telegram&&window.Telegram.WebApp;
+try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#5fae3f');tg.setBackgroundColor&&tg.setBackgroundColor('#5fae3f');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}
+const num=(k,d,max)=>{const v=parseInt(Q.get(k),10);return v>0&&v<=max?v:d};
+const pair=k=>{const m=/^(\d{1,5})-(\d{1,5})$/.exec(Q.get(k)||'');return m?[+m[1],+m[2]]:[0,0]};
+const RIVAL=(Q.get('p')||'Przeciwnik').slice(0,16),SEED=num('s',0,999999999),GOAL=num('c',0,3000),WAIT=num('b',0,3000);
+let NOW=0,TARGET=0,training=false;
+// --- ekran jak w ramce: 320x480, kolory RGB565 ---
+const TFT_WHITE=0xFFFF,TFT_BLACK=0,FUR=0x7A67,CAT_ORANGE=0xD447,CAT_STRIPE=0xAB04,CAT_CREAM=0xF652,CAT_PINK=0xF4B2,CAT_EYES_HAPPY=9,CAT_EYES_CLOSED=8,CAT_EYES_OPEN=1,CAT_EYES_LEFT=2,CAT_EYES_RIGHT=3,RUN_MOUSE=0,RUN_GOLD=1,D_middle_center=0,D_middle_left=1;
+const CSS={};const col=c=>CSS[c]||(CSS[c]=`rgb(${Math.round((c>>11&31)*255/31)},${Math.round((c>>5&63)*255/63)},${Math.round((c&31)*255/31)})`);
+const FONT='ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif';
+let G=ctx,scale=1,datum=0,tsize=1,tcolor=0,clip=false;
+const g={
+ fillRect(x,y,w,h,c){G.fillStyle=col(c);G.fillRect(x,y,w,h)},
+ fillCircle(x,y,r,c){G.fillStyle=col(c);G.beginPath();G.arc(x+.5,y+.5,Math.max(.5,r+.4),0,7);G.fill()},
+ drawCircle(x,y,r,c){G.strokeStyle=col(c);G.lineWidth=1;G.beginPath();G.arc(x+.5,y+.5,Math.max(.5,r),0,7);G.stroke()},
+ fillEllipse(x,y,a,b,c){G.fillStyle=col(c);G.beginPath();G.ellipse(x+.5,y+.5,Math.max(.5,a+.4),Math.max(.5,b+.4),0,0,7);G.fill()},
+ drawEllipse(x,y,a,b,c){G.strokeStyle=col(c);G.lineWidth=1;G.beginPath();G.ellipse(x+.5,y+.5,Math.max(.5,a),Math.max(.5,b),0,0,7);G.stroke()},
+ rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));G.beginPath();G.moveTo(x+r,y);G.arcTo(x+w,y,x+w,y+h,r);G.arcTo(x+w,y+h,x,y+h,r);G.arcTo(x,y+h,x,y,r);G.arcTo(x,y,x+w,y,r);G.closePath()},
+ fillRoundRect(x,y,w,h,r,c){if(w<=0||h<=0)return;G.fillStyle=col(c);this.rr(x,y,w,h,r);G.fill()},
+ drawRoundRect(x,y,w,h,r,c){G.strokeStyle=col(c);G.lineWidth=1;this.rr(x+.5,y+.5,w-1,h-1,r);G.stroke()},
+ fillTriangle(a,b,c,d,e,f,k){G.fillStyle=col(k);G.beginPath();G.moveTo(a,b);G.lineTo(c,d);G.lineTo(e,f);G.closePath();G.fill()},
+ drawWideLine(a,b,c,d,r,k){G.strokeStyle=col(k);G.lineWidth=r*2;G.lineCap='round';G.beginPath();G.moveTo(a,b);G.lineTo(c+.01,d);G.stroke()},
+ drawLine(a,b,c,d,k){G.strokeStyle=col(k);G.lineWidth=1.2;G.lineCap='round';G.beginPath();G.moveTo(a+.5,b+.5);G.lineTo(c+.51,d+.5);G.stroke()},
+ drawFastHLine(x,y,w,c){this.fillRect(x,y,w,1,c)},drawFastVLine(x,y,h,c){this.fillRect(x,y,1,h,c)},
+ drawArc(x,y,r0,r1,a,b,c){G.strokeStyle=col(c);G.lineWidth=1.4;G.beginPath();G.arc(x,y,(r0+r1)/2,a*Math.PI/180,b*Math.PI/180);G.stroke()},
+ setClipRect(x,y,w,h){this.clearClipRect();G.save();G.beginPath();G.rect(x,y,w,h);G.clip();clip=true},clearClipRect(){if(clip){G.restore();clip=false}},
+ setTextDatum(d){datum=d},setTextSize(s){tsize=s},setTextColor(c){tcolor=c}};
+const fontFor=s=>`800 ${Math.round((s<=1?11:s*8.6)*10)/10}px ${FONT}`;
+function drawTxt(_,t,x,y){G.font=fontFor(tsize);G.fillStyle=col(tcolor);G.textBaseline='middle';G.textAlign=datum===D_middle_left?'left':'center';G.fillText(t,x,y+.5)}
+function userTextWidth(t,s){G.font=fontFor(s);return G.measureText(t).width}
+function fmt(f,...a){return f.replace(/%d|%s/g,()=>a.shift())}
+const fmodf=(a,b)=>a%b,millis=()=>NOW,animSeconds=()=>(NOW%600000)/1000,randInt=n=>Math.floor(Math.random()*n);
+function drawBouncingWord(word,y,size,start,color,outline){
+  size=Math.min(size,5);G.font=fontFor(size);const ls=[...word],w=ls.map(l=>G.measureText(l).width+1.5);let x=160-w.reduce((a,b)=>a+b,0)/2;
+  ls.forEach((l,n)=>{const q=Math.max(0,Math.min(1,(NOW-start-n*70)/300)),e=1-(1-q)*(1-q),cy=y+Math.sin(animSeconds()*4+n*.6)*4-(1-e)*200;
+    if(q>0){G.textAlign='left';G.textBaseline='middle';G.lineJoin='round';G.lineWidth=6;G.strokeStyle=col(outline);G.strokeText(l,x,cy);G.fillStyle=col(color);G.fillText(l,x,cy)}x+=w[n]})}
+const back={};
+function drawBowlBackdrop(s){
+  if(!back[s]){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const o=G;G=c.getContext('2d');G.setTransform(scale,0,0,scale,0,0);paintBowlBackdrop(s);G=o;back[s]=c}
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(back[s],0,0);ctx.restore();
+  if(s===BSCENE_NIGHT)for(let i=0;i<14;i++)drawTwinkle((i*83)%236,52+(i*37)%54,1+Math.trunc((Math.sin(animSeconds()*2+i)+1)*.9),0xFFF5);
+  else for(let c=0;c<2;c++){const x=(animSeconds()*7+c*190)%400-40,y=62+c*30;g.fillEllipse(x,y,26,9,TFT_WHITE);g.fillCircle(x-8,y-7,11,TFT_WHITE);g.fillCircle(x+8,y-5,9,TFT_WHITE)}}
+const newPin=()=>({present:true,up:true,helmet:false,gold:false,points:0,hitMs:0,helmetMs:0}),newPins=()=>Array.from({length:6},newPin);
+let bowl;const bowlForce=0;
+function newBowl(seed){return{phase:BOWL_MENU,mode:BMODE_DUEL,hazard:BHAZ_NONE,scene:BSCENE_DAY,pins:newPins(),seed,rng:0,round:0,throwNo:1,score:0,lives:3,streak:0,cleanCount:0,goldCount:0,moleCount:0,coward:-1,cowardTo:-1,ufoPin:-1,ufoDone:false,love:false,bigBall:false,nextDance:false,test:false,splash:false,result:0,hitCount:0,gain:0,wind:0,puddleX:0,aimX:160,power:0,endX:160,rollEnd:1,hedgePhase:0,hedgeHitX:0,rollMs:1000,phaseMs:NOW,roundMs:NOW,throwMs:NOW,cowardMs:0,ufoMs:0}}
+const BOWL_MENU=0, BOWL_AIM=1, BOWL_POWER=2, BOWL_WINDUP=3, BOWL_ROLL=4, BOWL_HIT=5, BOWL_DANCE=6, BOWL_THIEF=7, BOWL_END=8, BOWL_TABLE=9;
+const BMODE_PARTY=0, BMODE_LIVES=1, BMODE_DAILY=2, BMODE_DUEL=3, BMODE_TABLE=4, BMODE_EXIT=5, BMODE_COUNT=6;
+const BHAZ_NONE=0, BHAZ_WIND=1, BHAZ_HELMET=2, BHAZ_HEDGEHOG=3, BHAZ_COWARD=4, BHAZ_PUDDLE=5, BHAZ_COUNT=6;
+const BSCENE_DAY=0, BSCENE_NIGHT=1, BSCENE_WINTER=2, BSCENE_COUNT=3;
+const BRES_HIT=0, BRES_MISS=1, BRES_WEAK=2, BRES_HEDGEHOG=3;
+const BFORCE_NONE=0, BFORCE_LOVE=1, BFORCE_UFO=2, BFORCE_THIEF=3, BFORCE_DANCE=4, BFORCE_COUNT=5;
+const BOWL_PINS = 6;
+const BOWL_PX = [ 160, 143, 177, 126, 160, 194 ];
+const BOWL_PY = [ 222, 198, 198, 178, 178, 178 ];
+const BOWL_PS = [ 1.02, 0.86, 0.86, 0.74, 0.74, 0.74 ];
+const BOWL_START_X = 205.0;
+const BOWL_START_Y = 372.0;
+const BOWL_HEDGE_U = 0.316;
+const BOWL_PUDDLE_U = 0.525;
+const BOWL_SWEET_LOW = 0.76;
+const BOWL_SWEET_HIGH = 0.95;
+const BOWL_LOOK_MS = 12000;
+const BOWL_NAP_MS = 24000;
+const BOWL_HAZARD_NAME = [ "", "WIATR", "KASK: traf go dwa razy", "JEŻ: nie traf w niego", "TCHÓRZ: zmienia norki", "KAŁUŻA: omiń ją" ];
+function bowlClamp(v) {
+  return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+}
+
+function bowlEase(v) {
+  v = bowlClamp(v);
+  return 1.0 - (1.0 - v) * (1.0 - v);
+}
+
+function bowlNoise(i) {
+  let v = Math.sin(i * 127.1) * 43758.5;
+  return v - Math.floor(v);
+}
+
+function bowlSince(since) { return (NOW - since) / 1000; }
+
+function drawBowlFlower(x, y, s, color) {
+  
+  g.drawFastVLine(x, y, Math.trunc(14 * s), 0x3C45);
+  for (let i = 0; i < 5; i++) {
+    g.fillCircle(x + Math.round(Math.cos(i * 1.257) * 4 * s), y + Math.round(Math.sin(i * 1.257) * 4 * s), Math.max(1, Math.round(3 * s)), color);
+  }
+  g.fillCircle(x, y, Math.max(1, Math.round(2.4 * s)), 0xFEC0);
+}
+
+function paintBowlBackdrop(scene) {
+  
+  let w = 320, h = 480;
+  let night = (scene == BSCENE_NIGHT), winter = (scene == BSCENE_WINTER);
+  let skyA = night ? 0x0869 : (winter ? 0x9DDC : 0x5DFF), skyB = night ? 0x31B0 : (winter ? 0xEF9F : 0xE7BF);
+  for (let y = 0; y < 150; y += 6) g.fillRect(0, y, w, 6, mixColor(skyA, skyB, y / 150.0));
+  if (night) {
+    g.fillCircle(272, 48, 24, 0xFFF5);
+    g.fillCircle(282, 41, 21, mixColor(skyA, skyB, 0.28));
+  } else {
+    for (let i = 0; i < 12; i++) {
+      let a = i * Math.PI / 6.0;
+      g.drawWideLine(272 + Math.cos(a) * 30, 48 + Math.sin(a) * 30, 272 + Math.cos(a) * 40, 48 + Math.sin(a) * 40, 2, winter ? 0xFFF2 : 0xFEC0);
+    }
+    g.fillCircle(272, 48, 24, winter ? 0xFFF2 : 0xFEC0);
+    g.fillCircle(272, 48, 20, winter ? 0xFFF8 : 0xFF2C);
+  }
+  let hillA = night ? 0x1A87 : (winter ? 0xDF1D : 0x9ECB), hillB = night ? 0x1226 : (winter ? 0xCE9C : 0x8E2A);
+  g.fillEllipse(60, 160, 130, 46, hillA);
+  g.fillEllipse(255, 162, 140, 52, hillB);
+  let fence = night ? 0x7BF3 : (winter ? 0xBCCD : TFT_WHITE);
+  for (let x = 4; x < w; x += 21) {
+    g.fillRoundRect(x, 118, 13, 38, 3, fence);
+    g.fillTriangle(x, 121, x + 13, 121, x + 6, 111, fence);
+    if (winter) g.fillEllipse(x + 6, 114, 6, 3, TFT_WHITE);
+  }
+  g.fillRect(0, 128, w, 5, night ? 0x6B71 : (winter ? 0xA40A : 0xE71C));
+  g.fillRect(0, 142, w, h - 142, night ? 0x1AC7 : (winter ? 0xEF7D : 0x6DC8));
+
+  let lane = night ? 0x6B0D : (winter ? 0xC69B : 0xCD6D), edge = night ? 0x5247 : (winter ? 0x9D37 : 0x9BE9);
+  g.fillTriangle(98, 156, 222, 156, 308, h, lane);
+  g.fillTriangle(98, 156, 12, h, 308, h, lane);
+  for (let k = 1; k < 6; k++) g.drawLine(98 + 124 * k / 6, 157, 12 + 296 * k / 6, h - 1, night ? 0x9BE9 : (winter ? 0xEF9F : 0xB4CB));
+  g.drawWideLine(98, 156, 12, h - 1, 3, edge);
+  g.drawWideLine(222, 156, 308, h - 1, 3, edge);
+  for (let i = 0; i < 5; i++) {
+    let lx = 34 + (i % 2) * 24 - i * 2, rx = 296 - (i % 2) * 20 + Math.trunc(i * 1.5), y = 185 + i * 44;
+    if (winter) { // zaspy i male choinki
+      g.fillEllipse(lx - 8, y + 10, 17, 6, TFT_WHITE);
+      for (let k = 0; k < 3; k++) g.fillTriangle(rx - 12 + k * 3, y + 14 - k * 9, rx + 12 - k * 3, y + 14 - k * 9, rx, y - 2 - k * 9, k == 2 ? TFT_WHITE : 0x2C86);
+    } else {
+      drawBowlFlower(lx, y, 0.7 + i * 0.12, (i % 2) ? 0xF9B2 : TFT_WHITE);
+      drawBowlFlower(rx, y + 5, 0.7 + i * 0.12, (i % 2) ? 0xFFE0 : 0xC99F);
+    }
+  }
+}
+
+function drawBowlAir(scene) {
+  
+  if (scene == BSCENE_NIGHT) {
+    for (let k = 0; k < 14; k++) {
+      let a = animSeconds() * 0.7 + k * 1.9;
+      g.fillCircle(160 + Math.trunc(Math.cos(a + k) * (60 + k * 8)), 260 + Math.trunc(Math.sin(a * 1.3 + k * 2) * 110), Math.sin(animSeconds() * 4 + k * 2) > 0 ? 3 : 1, 0xE7E0);
+    }
+  } else if (scene == BSCENE_WINTER) {
+    for (let k = 0; k < 26; k++) {
+      let fall = animLoop(5.0 + (k % 5), k * 0.137);
+      g.fillCircle((k * 53) % 320 + Math.trunc(Math.sin(fall * 9 + k) * 10), Math.trunc(fall * 480), 1 + k % 3, TFT_WHITE);
+    }
+  }
+}
+
+function drawBowlMound(x, y, s) {
+  
+  g.fillEllipse(x, y + 3 * s, 27 * s, 10 * s, 0x6A84);
+  g.fillEllipse(x, y + 1 * s, 24 * s, 8 * s, 0x8B46);
+  g.fillEllipse(x, y - 1 * s, 17 * s, 5 * s, 0x2945);
+}
+
+function drawBowlMole(x, base, s, mood, sink, look, scarf) {
+  
+  drawBowlMound(x, base, s);
+  if (sink < 1.0) {
+    let cy = base - 26 * s + sink * 62 * s;
+    let X = (v) => { return Math.round(x + v * s); };
+    let Y = (v) => { return Math.round(cy + v * s); };
+    let L = (v) => { return Math.max(1, Math.round(v * s)); };
+    let floorY = base + Math.trunc(2 * s);
+    // Szerokie linie zdejmuja przyciecie, dlatego ida przed nim
+    if (mood == 1 && sink < 0.3) {
+      for (let e = -1; e <= 1; e += 2) {
+        g.drawWideLine(X(e * 14), Y(4), X(e * 23), Y(-14), L(3), FUR);
+        g.fillCircle(X(e * 23), Y(-16), L(4.5), 0xF4B2);
+      }
+    }
+    g.setClipRect(0, 0, 320, floorY);
+    g.fillRoundRect(X(-17), Y(-20), L(34), L(56), L(16), FUR);
+    g.fillCircle(x, Y(-11), L(16.5), FUR);
+    g.fillEllipse(x, Y(14), L(10), L(16), 0xCD2F);
+    if (scarf != 0) {
+      g.fillRoundRect(X(-15), Y(1), L(30), L(6), L(3), scarf);
+      g.fillRoundRect(X(5), Y(3), L(6), L(14), L(2), scarf);
+    }
+    let eyeH = (mood == 1) ? 8.0 : 5.5, eyeW = (mood == 1) ? 5.5 : 3.8;
+    for (let e = -1; e <= 1; e += 2) {
+      g.fillEllipse(X(e * 6), Y(-15), L(eyeW), L(eyeH), TFT_WHITE);
+      g.fillCircle(X(e * 6 + look * 2), Y(mood == 1 ? -15.0 : -13.5), L(mood == 1 ? 1.5 : 2.0), TFT_BLACK);
+      if (mood != 1) g.fillCircle(X(e * 18), Y(5), L(4.5), 0xF4B2);
+    }
+    if (mood == 1) g.fillEllipse(x, Y(-1), L(3.5), L(4.5), 0xF4B2);
+    else if (mood == 2) g.fillEllipse(X(1), Y(0), L(3.5), L(5), 0xF9AB);
+    g.fillEllipse(x, Y(-6), L(8), L(5), 0xB40B);
+    g.fillEllipse(x, Y(-8), L(4), L(3), 0xFBB4);
+    g.fillCircle(X(-2), Y(-8), L(1.2), 0xFD75);
+    g.clearClipRect();
+  }
+  g.fillEllipse(x, base + 5 * s, 25 * s, 6 * s, 0x8B46);
+  g.fillEllipse(x - 9 * s, base + 4 * s, 9 * s, 4 * s, 0x9BC8);
+  g.fillEllipse(x + 11 * s, base + 5 * s, 8 * s, 3 * s, 0x7B05);
+}
+
+function drawBowlDirt(x, y, s, t, seed) {
+  if (t <= 0.0 || t >= 1.0) return;
+  
+  for (let i = 0; i < 9; i++) {
+    let a = -Math.PI * (0.12 + 0.76 * bowlNoise(seed + i)), v = (38 + 34 * bowlNoise(seed * 3 + i)) * s;
+    g.fillCircle(Math.trunc(x + Math.cos(a) * v * t * 1.3), Math.trunc(y + Math.sin(a) * v * t * 2.0 + 70 * s * t * t), Math.max(1, Math.trunc((4.5 - 3 * t) * s)), (i % 2) ? 0x6A84 : 0x9BC8);
+  }
+  for (let i = 0; i < 3; i++) g.drawCircle(Math.trunc(x + (i - 1) * 16 * s), Math.trunc(y - 4 * s - 9 * t), Math.max(1, Math.trunc((4 + 9 * t) * s)), 0xCE79);
+}
+
+function drawBowlYarn(x, y, radius, angle) {
+  
+  g.fillCircle(x, y, radius, 0xB8CB);
+  g.fillCircle(x - radius / 12, y - radius / 12, Math.max(1, Math.trunc(radius * 0.92)), 0xF9B2);
+  if (radius < 5) return;
+  for (let k = -2; k <= 2; k++) {
+    let o = k * radius * 0.34, half = Math.sqrt(Math.max(0.0, radius * radius * 0.72 - o * o));
+    for (let q = 0; q < 2; q++) {
+      let b = angle + q * 1.25, lastX = 0, lastY = 0;
+      for (let j = 0; j <= 4; j++) {
+        let u = -1.0 + j / 2.0, v = o + (1.0 - u * u) * radius * 0.14;
+        let px = x + Math.cos(b) * u * half - Math.sin(b) * v, py = y + Math.sin(b) * u * half + Math.cos(b) * v;
+        if (j > 0) {
+          g.drawLine(lastX, lastY, px, py, q ? 0xFD19 : 0xC92E);
+          if (radius > 13) g.drawLine(lastX, lastY + 1, px, py + 1, q ? 0xFD19 : 0xC92E);
+        }
+        lastX = px;
+        lastY = py;
+      }
+    }
+  }
+}
+
+function drawBowlCat(x, y, lean, arm, hop, wag, face) {
+  
+  y -= hop;
+  for (let i = 0; i < 12; i++) {
+    let u = i / 11.0;
+    g.fillCircle(Math.trunc(x - 38 - 34 * Math.sin(u * 1.7) + wag * u * 9), Math.trunc(y - 8 - 60 * u), Math.trunc(8 - u * 2.5), (i % 3 == 2) ? CAT_STRIPE : (i == 11 ? TFT_WHITE : CAT_ORANGE));
+  }
+  let hx = x + Math.trunc(lean * 10), hy = y - 86;
+  g.fillEllipse(x - 24, y + 2, 17, 8, TFT_WHITE);
+  g.fillEllipse(x + 24, y + 2, 17, 8, TFT_WHITE);
+  g.fillEllipse(x, y - 24, 40, 32, CAT_ORANGE);
+  g.fillEllipse(x + Math.trunc(lean * 5), y - 52, 29, 28, CAT_ORANGE);
+  for (let i = 0; i < 4; i++) {
+    let half = 20 - i * 2, sx = x + Math.trunc(lean * (6 - i));
+    g.drawWideLine(sx - half, y - 58 + i * 14, sx, y - 53 + i * 14, 2.2, CAT_STRIPE);
+    g.drawWideLine(sx, y - 53 + i * 14, sx + half, y - 58 + i * 14, 2.2, CAT_STRIPE);
+  }
+  g.drawWideLine(x - 24 + lean * 5, y - 56, x - 39 + lean * 4, y - 34, 7, CAT_ORANGE);
+  g.fillCircle(x - 39 + Math.trunc(lean * 4), y - 32, 8, TFT_WHITE);
+  let a = 1.15 - arm * 1.75;
+  let px = x + 26 + lean * 5 + Math.cos(a) * 36, py = y - 56 + Math.sin(a) * 36;
+  g.drawWideLine(x + 24 + lean * 5, y - 56, px, py, 7.5, CAT_ORANGE);
+  g.fillCircle(px, py, 9, TFT_WHITE);
+  if (face > 0) {
+    drawBigCatHead(hx, hy + (face == 2 ? 8 : 0), face == 2 ? CAT_EYES_CLOSED : CAT_EYES_OPEN);
+    if (face == 2) {
+      g.setTextDatum(D_middle_center);
+      g.setTextColor(0x07FF);
+      for (let i = 0; i < 3; i++) {
+        let rise = animLoop(3.0, i / 3.0);
+        g.setTextSize(1.0 + rise * 2.0);
+        drawTxt(g, "z", hx + 40 + Math.trunc(rise * 30), hy - 20 - Math.trunc(rise * 60));
+      }
+    }
+    return;
+  }
+  for (let e = -1; e <= 1; e += 2) {
+    g.fillTriangle(hx + e * 28, hy - 10, hx + e * 7, hy - 22, hx + e * 25, hy - 44, CAT_ORANGE);
+    g.fillTriangle(hx + e * 24, hy - 16, hx + e * 13, hy - 23, hx + e * 23, hy - 36, CAT_STRIPE);
+  }
+  g.fillEllipse(hx, hy, 31, 26, CAT_ORANGE);
+  for (let i = -1; i <= 1; i++) g.drawWideLine(hx + i * 10, hy - 22 + Math.abs(i) * 3, hx + i * 8, hy - 6, 2.2, CAT_STRIPE);
+  for (let e = -1; e <= 1; e += 2) {
+    for (let k = 0; k < 2; k++) g.drawLine(hx + e * 29, hy + 4 + k * 5, hx + e * 42, hy + 2 + k * 8, TFT_WHITE);
+  }
+}
+
+function drawBowlHelmet(x, y, s) {
+  
+  g.setClipRect(0, 0, 320, y + Math.trunc(5 * s));
+  g.fillCircle(x, y + Math.trunc(4 * s), Math.trunc(17 * s), 0xFE20);
+  g.clearClipRect();
+  g.fillEllipse(x, y + Math.trunc(5 * s), Math.trunc(20 * s), Math.max(2, Math.trunc(3 * s)), 0xD4C0);
+  g.fillRect(x - Math.trunc(2 * s), y - Math.trunc(13 * s), Math.trunc(4 * s), Math.trunc(15 * s), 0xFFF0);
+}
+
+function drawBowlCrown(x, base, s) {
+  
+  let hy = base - Math.trunc(46 * s);
+  let turn = animSeconds() * 2.0;
+  for (let k = 0; k < 8; k++) {
+    let a = k * Math.PI / 4.0 + turn;
+    g.drawLine(x + Math.trunc(Math.cos(a) * 26 * s), base + Math.trunc(-24 * s + Math.sin(a) * 32 * s), x + Math.trunc(Math.cos(a) * 34 * s), base + Math.trunc(-24 * s + Math.sin(a) * 41 * s), 0xFEA0);
+  }
+  for (let k = -1; k <= 1; k++) g.fillTriangle(x + Math.trunc((k * 11 - 6) * s), hy, x + Math.trunc((k * 11 + 6) * s), hy, x + Math.trunc(k * 12 * s), hy - Math.trunc((k ? 13 : 18) * s), 0xFEA0);
+  g.fillRect(x - Math.trunc(17 * s), hy - 1, Math.trunc(34 * s), Math.trunc(6 * s), 0xFEA0);
+  g.fillCircle(x, hy + Math.trunc(2 * s), 2, 0xF800);
+}
+
+function drawBowlSign(letter, x, base, s) {
+  
+  g.fillRoundRect(x - Math.trunc(13 * s), base - Math.trunc(21 * s), Math.trunc(26 * s), Math.trunc(23 * s), 3, TFT_WHITE);
+  g.drawRoundRect(x - Math.trunc(13 * s), base - Math.trunc(21 * s), Math.trunc(26 * s), Math.trunc(23 * s), 3, 0x8410);
+  g.setTextDatum(D_middle_center);
+  g.setTextSize(2);
+  g.setTextColor(0xF800);
+  drawTxt(g, letter, x + 1, base - Math.trunc(9 * s));
+}
+
+function drawBowlHedgehog(x, y, dir, curled) {
+  
+  if (curled) {
+    for (let k = 0; k < 14; k++) {
+      let a = k * 0.449 + animSeconds() * 14.0;
+      g.fillTriangle(x + Math.trunc(Math.cos(a - 0.2) * 15), y - 8 + Math.trunc(Math.sin(a - 0.2) * 15), x + Math.trunc(Math.cos(a + 0.2) * 15), y - 8 + Math.trunc(Math.sin(a + 0.2) * 15),
+                     x + Math.trunc(Math.cos(a) * 25), y - 8 + Math.trunc(Math.sin(a) * 25), 0x5A66);
+    }
+    g.fillCircle(x, y - 8, 17, 0x6AA7);
+    return;
+  }
+  let step = Math.trunc(animSeconds() * 14.0);
+  y -= step % 2;
+  for (let k = 0; k < 11; k++) {
+    let a = Math.PI + 0.15 + k * 0.27;
+    g.fillTriangle(x + Math.trunc(dir * Math.cos(a - 0.16) * 20), y + Math.trunc(Math.sin(a - 0.16) * 17), x + Math.trunc(dir * Math.cos(a + 0.16) * 20), y + Math.trunc(Math.sin(a + 0.16) * 17),
+                   x + Math.trunc(dir * Math.cos(a) * 31), y + Math.trunc(Math.sin(a) * 27), 0x5A66);
+  }
+  g.fillEllipse(x, y - 6, 22, 16, 0x6AA7);
+  g.fillEllipse(x + dir * 17, y, 13, 9, 0xE6B2);
+  g.fillCircle(x + dir * 30, y - 1, 3, TFT_BLACK);
+  g.fillCircle(x + dir * 19, y - 4, 2, TFT_BLACK);
+  for (let k = 0; k < 4; k++) g.fillEllipse(x - 12 + k * 9 + ((step + k) % 2 ? 2 : -2), y + 9 + step % 2, 4, 3, 0xC58E);
+  g.fillCircle(x - dir * 6, y - 25, 6, 0xE000);
+}
+
+function drawBowlUfo(x, y) {
+  
+  g.fillCircle(x, y - 8, 17, 0x9FFF);
+  g.fillCircle(x - 5, y - 13, 4, TFT_WHITE);
+  g.fillEllipse(x, y - 10, 6, 7, 0x5FE8);
+  g.fillCircle(x - 3, y - 11, 2, TFT_BLACK);
+  g.fillCircle(x + 3, y - 11, 2, TFT_BLACK);
+  g.fillEllipse(x, y + 2, 36, 10, 0x9492);
+  g.fillEllipse(x, y - 1, 36, 8, 0xBDF7);
+  for (let k = 0; k < 5; k++) g.fillCircle(x - 26 + k * 13, y + 2 + ((k % 4) ? 2 : 0), 3, ((Math.trunc(animSeconds() * 8) + k) % 3) ? 0xF800 : 0xFFE0);
+}
+
+function bowlSwing() {
+  let speed = 3.0 + Math.min(12, bowl.round) * 0.18;
+  return Math.sin(bowlSince(bowl.throwMs) * speed);
+}
+
+function bowlPowerNow() {
+  let speed = 5.0 + Math.min(12, bowl.round) * 0.25;
+  return 0.5 - 0.5 * Math.cos(bowlSince(bowl.phaseMs) * speed);
+}
+
+function bowlHedgeX(atMs) {
+  return 165.0 + 100.0 * Math.sin((atMs - bowl.roundMs) / 1000.0 * 1.05 + bowl.hedgePhase);
+}
+
+function bowlPath(u) {
+  const x = BOWL_START_X + (bowl.aimX - BOWL_START_X) * u + (bowl.endX - bowl.aimX) * u * u + Math.sin(u * Math.PI) * 6.0;
+  const y = BOWL_START_Y + (214.0 - BOWL_START_Y) * (1.0 - Math.pow(1.0 - u, 1.6));
+  return [x, y];
+}
+
+function drawBowlPins() {
+  
+  const SCARF = [ 0xF800, 0x1C9F, 0xFD20, 0x9817, 0x05E8, 0xFFE0 ];
+  const LOVE = [ "M", "H", "A", "K", "O", "C" ];
+  let rolling = (bowl.phase == BOWL_ROLL);
+  let t = animSeconds();
+  for (let i = BOWL_PINS - 1; i >= 0; i--) {
+    let p = bowl.pins[i];
+    let x = BOWL_PX[i], y = BOWL_PY[i];
+    let s = BOWL_PS[i];
+    if (bowl.phase == BOWL_DANCE) { // wszyscy tancza
+      let beat = Math.sin(t * 9.0 + i * Math.PI);
+      drawBowlMole(x + Math.trunc(beat * 5), y, s, 1, Math.abs(Math.sin(t * 9.0)) * -0.22, beat, SCARF[i]);
+      continue;
+    }
+    if (!p.present) {
+      drawBowlMound(x, y, s);
+      continue;
+    }
+    let rise = 1.0 - bowlEase(bowlSince(bowl.roundMs) * 2.4 - i * 0.12);
+    if (i == bowl.coward && bowl.cowardMs != 0) {
+      let q = bowlSince(bowl.cowardMs) / 0.35; // daje nura, a po chwili wychodzi obok
+      if (bowl.cowardTo >= 0) rise = Math.max(rise, bowlClamp(q));
+      else rise = Math.max(rise, 1.0 - bowlClamp(q));
+    }
+    if (p.up) {
+      let shake = rolling ? 0.04 * Math.sin(t * 40 + i) : 0.0;
+      let mood = rolling ? 1 : ((bowl.phase == BOWL_HIT && bowlSince(bowl.phaseMs) > 0.8) ? 2 : 0);
+      if (i == bowl.coward) mood = 1;
+      drawBowlMole(x, y, s, mood, Math.max(rise, 0.03 + 0.03 * Math.sin(t * 2.5 + i * 1.3) + shake), rolling ? 0.0 : Math.sin(t * 1.3 + i * 2), SCARF[i]);
+      if (rise < 0.1) {
+        if (p.gold) drawBowlCrown(x, y, s);
+        if (p.helmet) drawBowlHelmet(x, y - Math.trunc(46 * s), s);
+      }
+      if (p.helmetMs != 0) { // kask odlatuje
+        let h = bowlSince(p.helmetMs);
+        if (h < 1.1) drawBowlHelmet(x + Math.trunc(h * 70), y - Math.trunc(46 * s) - Math.trunc(h * 120) + Math.trunc(h * h * 170), s);
+      }
+      continue;
+    }
+    let h = bowlSince(p.hitMs);
+    if (h <= 0.0) {
+      drawBowlMole(x, y, s, 1, 0.03, 0, SCARF[i]);
+      if (p.gold) drawBowlCrown(x, y, s);
+      continue;
+    }
+    let sink = (h < 0.25) ? -Math.sin(h / 0.25 * Math.PI) * 0.35 : bowlClamp((h - 0.25) / 0.35);
+    if (h > 1.5) sink -= bowlEase((h - 1.5) / 0.4) * (0.36 + 0.05 * Math.sin(t * 3 + i)); // podglada z norki
+    drawBowlMole(x, y, s, h < 1.3 ? 1 : 0, sink, Math.sin(t * 2 + i), h < 0.9 ? SCARF[i] : 0);
+    if (p.gold && h < 0.25) drawBowlCrown(x, y - Math.trunc(h * 60), s);
+    drawBowlDirt(x, y, s * 1.2, (h - 0.35) / 0.7, i * 13 + 5);
+  }
+  // Tabliczki na koncu, zeby pierwszy rzad nie zaslanial liter
+  if (bowl.love && bowl.phase != BOWL_DANCE && bowlSince(bowl.roundMs) > 0.9) {
+    for (let i = BOWL_PINS - 1; i >= 0; i--) {
+      let p = bowl.pins[i];
+      if (p.up || bowlSince(p.hitMs) <= 0.0) drawBowlSign(LOVE[i], BOWL_PX[i], BOWL_PY[i], BOWL_PS[i]);
+    }
+  }
+}
+
+function drawBowlUfoShow() {
+  if (bowl.ufoPin < 0 || bowl.ufoMs == 0) return;
+  let u = bowlSince(bowl.ufoMs);
+  if (u < 0.0 || u > 5.0) return;
+  
+  let x = BOWL_PX[bowl.ufoPin], floorY = BOWL_PY[bowl.ufoPin];
+  let ux = x, uy = -30 + Math.trunc(bowlEase(u) * 126);
+  if (u > 3.0) {
+    ux += Math.trunc((u - 3.0) * (u - 3.0) * 120);
+    uy -= Math.trunc((u - 3.0) * 60);
+  } else if (u > 1.0) {
+    for (let k = 0; uy + 10 + k * 7 < floorY - 2; k++) {
+      g.fillRect(ux - 10 - Math.trunc(k * 1.3), uy + 10 + k * 7, 20 + Math.trunc(k * 2.6), 3, ((k + Math.trunc(u * 12)) % 2) ? 0xFFF0 : 0x9FF3);
+    }
+    let lift = bowlClamp((u - 1.3) / 1.5);
+    if (lift > 0.0) {
+      let my = floorY - 2 - Math.trunc(lift * (floorY - uy - 12));
+      for (let e = -1; e <= 1; e += 2) g.drawWideLine(ux + e * 11, my - 12, ux + e * 18, my - 24 + Math.trunc(Math.sin(u * 20) * 4), 2.4, FUR);
+      g.fillRoundRect(ux - 12, my - 30, 24, 34, 12, FUR);
+      for (let e = -1; e <= 1; e += 2) {
+        g.fillCircle(ux + e * 5, my - 20, 4, TFT_WHITE);
+        g.fillCircle(ux + e * 5, my - 20, 1, TFT_BLACK);
+      }
+      g.fillEllipse(ux, my - 14, 4, 3, 0xFBB4);
+    }
+  }
+  drawBowlUfo(ux, uy);
+}
+
+function drawBowlBoard() {
+  
+  let buf;
+  g.fillRoundRect(8, 8, 200, 40, 10, 0x6A45);
+  g.fillRoundRect(11, 11, 194, 34, 8, 0x3A06);
+  g.setTextDatum(D_middle_left);
+  g.setTextSize(1);
+  g.setTextColor(0xFFF0);
+  buf = `Runda ${bowl.round}/5, rzut ${bowl.throwNo}`;
+  drawTxt(g, buf, 18, 20);
+  buf = TARGET > 0 ? `Punkty: ${bowl.score}/${TARGET}` : `Punkty: ${bowl.score}`;
+  drawTxt(g, buf, 18, 34);
+  if (bowl.streak > 0) {
+    g.fillRoundRect(118, 27, 24, 14, 5, 0xFC00);
+    g.setTextDatum(D_middle_center);
+    g.setTextColor(TFT_WHITE);
+    buf = fmt("x%d", bowlMultiplier());
+    drawTxt(g, buf, 130, 34);
+  }
+  const LX = [ 176, 168, 184, 160, 176, 192 ], LY = [ 37, 28, 28, 19, 19, 19 ];
+  for (let i = 0; i < BOWL_PINS; i++) {
+    let p = bowl.pins[i];
+    let c = !p.present ? 0x3A06 : ((p.up || bowlSince(p.hitMs) < 0.3) ? (p.gold ? 0xFD20 : 0xFFE0) : 0x6A45);
+    g.fillCircle(LX[i], LY[i], 3, c);
+  }
+}
+
+function drawBowlPill(text, cx, cy, bg) {
+  
+  g.setTextSize(1);
+  let half = userTextWidth(text, 1) / 2 + 12;
+  g.fillRoundRect(cx - half, cy - 11, half * 2, 22, 10, bg);
+  g.setTextDatum(D_middle_center);
+  g.setTextColor(TFT_WHITE);
+  drawTxt(g, text, cx, cy);
+}
+
+function drawBowlScreen() {
+  
+  let now = millis();
+  let t = animSeconds(), since = bowlSince(bowl.phaseMs);
+  let aiming = (bowl.phase == BOWL_AIM), power = (bowl.phase == BOWL_POWER), windup = (bowl.phase == BOWL_WINDUP);
+  let rolling = (bowl.phase == BOWL_ROLL), hit = (bowl.phase == BOWL_HIT), thief = (bowl.phase == BOWL_THIEF);
+  let strike = hit && bowl.result == BRES_HIT && bowlAllDown();
+
+  drawBowlBackdrop(bowl.scene);
+  if (bowl.hazard == BHAZ_PUDDLE) {
+    let px = bowl.puddleX;
+    if (bowl.scene == BSCENE_WINTER) {
+      g.fillEllipse(px, 262, 25, 9, 0x7E7F);
+      g.fillEllipse(px - 4, 260, 15, 4, 0xDFFF);
+    } else {
+      g.fillEllipse(px, 262, 25, 9, 0x3C9A);
+      g.fillEllipse(px, 261, 21, 6, 0x5DFE);
+      g.drawEllipse(px, 262, 4 + Math.trunc(animLoop(1.6, 0) * 16), 1 + Math.trunc(animLoop(1.6, 0) * 5), TFT_WHITE);
+    }
+  }
+  drawBowlPins();
+  drawBowlUfoShow();
+
+  // Klebek i nitka
+  let u = 0, bx = 0, by = 0;
+  if (rolling || hit) {
+    u = rolling ? bowl.rollEnd * bowlClamp((now - bowl.phaseMs) / bowl.rollMs) : bowl.rollEnd;
+    let lastX = BOWL_START_X, lastY = BOWL_START_Y;
+    let parts = Math.max(1, Math.trunc(u * 16));
+    for (let k = 1; k <= parts; k++) {
+      let x, y, q = u * k / parts;
+      [x, y] = bowlPath(q);
+      x += Math.sin(q * 17) * 4 * (1 - q);
+      g.drawWideLine(lastX, lastY, x, y, 1.6 * (1 - q * 0.5), 0xF9B2);
+      lastX = x;
+      lastY = y;
+    }
+    [bx, by] = bowlPath(u);
+    let size = (20 - 11 * u) * (bowl.bigBall ? 2.0 : 1.0);
+    let gone = false;
+    if (hit) {
+      if (bowl.result == BRES_HEDGEHOG) { // odbity w bok
+        bx += (bowl.hedgeHitX > bx ? -1 : 1) * since * 210;
+        by -= Math.abs(Math.sin(since * 6)) * 26;
+        gone = since > 1.2;
+      } else if (bowl.result != BRES_WEAK) {
+        bx += since * 26;
+        by -= Math.min(1.0, since * 1.6) * 52;
+        size *= Math.max(0.4, 1.0 - since * 0.5);
+        gone = since > 0.9;
+      }
+    }
+    if (!gone) drawBowlYarn(bx, Math.trunc(by - size), size, rolling ? -t * 16 : 0);
+    if (bowl.splash && u > BOWL_PUDDLE_U && u < BOWL_PUDDLE_U + 0.2) {
+      for (let k = 0; k < 8; k++) g.fillCircle(bowl.puddleX - 24 + k * 7, 254 - Math.trunc(Math.abs(Math.sin(t * 9 + k)) * 18), 2, bowl.scene == BSCENE_WINTER ? TFT_WHITE : 0x5DFE);
+    }
+  }
+  if (bowl.hazard == BHAZ_HEDGEHOG) {
+    let curled = hit && bowl.result == BRES_HEDGEHOG;
+    let hx = curled ? bowl.hedgeHitX + (bowl.hedgeHitX > 160 ? 1 : -1) * since * 120 : bowlHedgeX(now);
+    let ahead = bowlHedgeX(now + 60);
+    drawBowlHedgehog(hx, 304, ahead >= hx ? 1 : -1, curled);
+    if ((rolling || hit) && u < BOWL_HEDGE_U && !curled) drawBowlYarn(bx, Math.trunc(by - 18), 18, -t * 16); // klebek jest jeszcze przed jezem
+  }
+
+  let face = 0;
+  if (aiming) {
+    let idle = now - bowl.throwMs;
+    face = (idle >= BOWL_NAP_MS) ? 2 : (idle >= BOWL_LOOK_MS ? 1 : 0);
+  }
+  let swing = aiming ? bowlSwing() : 0.0;
+  let ax = aiming ? 160.0 + swing * 54.0 : bowl.aimX;
+  if ((aiming || power || windup) && face == 0) {
+    for (let k = 1; k < 7; k++) {
+      let q = k / 7.0 + animLoop(1.25, 0.0) / 7.0;
+      if (q > 0.95) continue;
+      let x = Math.trunc(BOWL_START_X + (ax - BOWL_START_X) * q), y = Math.trunc(BOWL_START_Y + (230 - BOWL_START_Y) * q), r = Math.max(2, Math.trunc(5.5 * (1 - q * 0.55)));
+      g.fillCircle(x, y, r, 0xFFE0);
+      g.drawCircle(x, y, r, 0xC800);
+    }
+  }
+  if (power || windup) {
+    let v = power ? bowlPowerNow() : bowl.power;
+    g.fillRoundRect(272, 262, 26, 132, 10, TFT_WHITE);
+    g.fillRoundRect(275, 265, 20, 126, 8, 0x3186);
+    for (let k = 0; k < 12; k++) {
+      if (k / 12.0 < v) g.fillRoundRect(278, 379 - k * 10, 14, 8, 3, k < 5 ? 0x07E0 : (k < 9 ? 0xFFE0 : 0xF800));
+    }
+    let markTop = 389 - Math.trunc(BOWL_SWEET_HIGH * 120), markH = Math.trunc((BOWL_SWEET_HIGH - BOWL_SWEET_LOW) * 120);
+    g.drawRoundRect(270, markTop, 30, markH, 6, 0xF800);
+    g.drawRoundRect(269, markTop - 1, 32, markH + 2, 7, 0xF800);
+  }
+
+  // Cynamon
+  let back = windup ? bowlClamp(since / 0.35) : 0.0;
+  let follow = rolling ? 1.0 - bowlClamp((since - 0.45) / 0.5) : 0.0;
+  let arm = -0.05 - back * 0.75 + follow * 1.25, lean = swing * 0.75 + back * 0.5 - follow * 0.6;
+  let hop = 0;
+  if (bowl.phase == BOWL_DANCE || (strike && since > 0.7)) {
+    hop = Math.abs(Math.sin(t * 7)) * 26;
+    arm = 1.2 + 0.2 * Math.sin(t * 12);
+  }
+  if (thief) {
+    // Mysz ucieka z klebkiem, Cynamon za nia i wraca ze zdobycza
+    let q = since / 3.2;
+    if (q < 0.18) {
+      drawBowlCat(150, 436, 0, -0.05, 0, Math.sin(t * 3), 0);
+      drawBowlYarn(193, 401, 20, 0);
+      drawMouse(340 - Math.trunc(q / 0.18 * 130), 440, 1.5, Math.trunc(t * 14), RUN_MOUSE);
+    } else if (q < 0.6) {
+      let p = (q - 0.18) / 0.42;
+      let mx = 210 - Math.trunc(p * 330);
+      drawBowlYarn(mx + 6, 414, 14, -t * 12);
+      drawMouse(mx, 440, 1.5, Math.trunc(t * 14), RUN_MOUSE);
+      drawRunningCat(mx + 105, 440, -1, Math.trunc(t * 14));
+    } else {
+      let p = bowlEase((q - 0.6) / 0.32);
+      drawRunningCat(-40 + Math.trunc(p * 190), 440, 1, Math.trunc(t * 14));
+      drawBowlYarn(-6 + Math.trunc(p * 190), 422, 14, t * 12);
+    }
+  } else {
+    drawBowlCat(150, 436, lean, arm, hop, Math.sin(t * (hop > 0 ? 9 : 3)), face);
+    if ((aiming || power || windup) && face != 2) {
+      let a = 1.15 - arm * 1.75;
+      let size = bowl.bigBall ? 32 : 20;
+      drawBowlYarn(Math.trunc(176 + lean * 5 + Math.cos(a) * 42), Math.trunc(380 + Math.sin(a) * 42 - 4 - (size - 20)), size, lean * 0.6);
+    } else if (face == 2) {
+      drawBowlYarn(208, 424, 18, 0);
+    }
+  }
+  drawBowlAir(bowl.scene);
+
+  if (bowl.hazard == BHAZ_WIND) {
+    let dir = bowl.wind > 0 ? 1 : -1, force = 1 + Math.trunc(Math.abs(bowl.wind) * 2.99);
+    force = Math.min(3, force);
+    for (let k = 0; k < 8; k++) {
+      let q = animLoop(3.4 - force * 0.6, k * 0.125);
+      let lx = dir > 0 ? -20 + Math.trunc(q * 360) : 340 - Math.trunc(q * 360), ly = 170 + (k * 53) % 210 + Math.trunc(Math.sin(q * 9 + k) * 14);
+      g.fillEllipse(lx, ly, 6, 2 + Math.trunc(Math.abs(Math.sin(t * 5 + k)) * 2), bowl.scene == BSCENE_WINTER ? TFT_WHITE : ((k % 3) ? 0xFC60 : 0xC203));
+    }
+    g.fillRoundRect(212, 84, 100, 24, 10, 0x3A06);
+    g.setTextDatum(D_middle_left);
+    g.setTextSize(1);
+    g.setTextColor(TFT_WHITE);
+    drawTxt(g, "Wiatr", 220, 96);
+    for (let k = 0; k < 3; k++) {
+      let x0 = 262 + k * 15 + (dir > 0 ? 0 : 10);
+      let lit = dir > 0 ? (k < force) : (2 - k < force);
+      g.fillTriangle(x0, 90, x0, 102, x0 + dir * 10, 96, lit ? 0xFFE0 : 0x6B4D);
+    }
+  }
+  drawBowlBoard();
+  if (hit && bowl.gain > 0 && since > 0.25) { // ile punktow dal rzut
+    let plus;
+    plus = fmt("+%d", bowl.gain);
+    let px = 262, py = 214 - Math.trunc(bowlEase(since - 0.25) * 26);
+    g.setTextDatum(D_middle_center);
+    g.setTextSize(3);
+    g.setTextColor(TFT_WHITE);
+    for (let k = 0; k < 4; k++) drawTxt(g, plus, px + (k < 2 ? (k ? 2 : -2) : 0), py + (k < 2 ? 0 : (k == 2 ? 2 : -2)));
+    g.setTextColor(0xF800);
+    drawTxt(g, plus, px, py);
+  }
+
+  if (hit && since < 0.35 && bowl.result == BRES_HIT) {
+    let q = since / 0.35;
+    for (let k = 0; k < 10; k++) {
+      let a = k * Math.PI / 5;
+      g.drawLine(Math.trunc(bowl.endX + Math.cos(a) * (12 + 20 * q)), Math.trunc(205 + Math.sin(a) * (10 + 18 * q)), Math.trunc(bowl.endX + Math.cos(a) * (20 + 36 * q)), Math.trunc(205 + Math.sin(a) * (15 + 31 * q)), 0xFFE0);
+    }
+  }
+  if (bowl.phase == BOWL_DANCE) {
+    drawConfetti(470);
+    drawBouncingWord("TAŃCZYMY!", 90, 5, bowl.phaseMs, 0xF800, TFT_WHITE);
+  } else if (thief) {
+    drawBouncingWord("ZŁODZIEJ!", 90, 5, bowl.phaseMs, 0xD340, TFT_WHITE);
+  } else if (hit && since > 0.6) {
+    let word;
+    let all = bowlAllDown();
+    if (bowl.result == BRES_HEDGEHOG) word = fmt("BOING!");
+    else if (bowl.result == BRES_WEAK) word = fmt("ZA SŁABO!");
+    else if (bowl.hitCount == 0 && !bowlHelmetFlew()) word = fmt("PUDŁO!");
+    else if (all && bowl.love) word = fmt("KOCHAM CIĘ!");
+    else if (all && bowl.throwNo == 1) word = fmt("WSZYSTKIE!");
+    else if (all) word = fmt("DOBITE!");
+    else if (bowl.hitCount == 0) word = fmt("KASK!");
+    else word = fmt("%d DO NORY!", bowl.hitCount);
+    if (all) drawConfetti(470);
+    drawBouncingWord(word, 86, 4, bowl.phaseMs + 600, all ? 0xF800 : 0xD340, TFT_WHITE);
+  } else if (aiming && bowlSince(bowl.roundMs) < 2.2 && bowl.throwNo == 1) {
+    if (bowl.hazard != BHAZ_NONE && bowl.hazard != BHAZ_WIND) drawBowlPill(bowl.hazard == BHAZ_PUDDLE && bowl.scene == BSCENE_WINTER ? "LÓD: omiń go" : BOWL_HAZARD_NAME[bowl.hazard], 160, 96, 0xC800);
+  }
+  if (aiming && bowl.round <= 2) {
+    drawBowlPill(face == 2 ? "Dotknij, obudź Cynamona" : (bowl.bigBall ? "Wielki kłębek! Dotknij = kierunek" : "Dotknij = kierunek"), 160, 463, 0x3A06);
+  } else if (power && bowl.round <= 2) {
+    drawBowlPill("Dotknij = siła (traf w ramkę)", 160, 463, 0x3A06);
+  } else if (aiming && bowl.bigBall) {
+    drawBowlPill("Wielki kłębek!", 160, 463, 0xC800);
+  }
+  
+}
+
+function bowlMultiplier() {
+  return 1 + Math.min(3, bowl.streak);
+}
+
+function bowlAllDown() {
+  for (const p of bowl.pins) if (p.present && p.up) return false;
+  return true;
+}
+
+function bowlHelmetFlew() {
+  for (const p of bowl.pins) if (p.helmetMs != 0 && bowlSince(p.helmetMs) < 3.0) return true;
+  return false;
+}
+
+function setBowlPhase(phase) {
+  bowl.phase = phase;
+  bowl.phaseMs = millis();
+}
+
+function bowlRand(count) { if (bowl.seed === 0) return randInt(count); bowl.rng = (Math.imul(bowl.rng, 1664525) + 1013904223) >>> 0; return (bowl.rng >>> 8) % count; }
+
+function seedBowl(throwNo) { bowl.rng = (Math.imul(bowl.seed, 31) + bowl.round * 7919 + throwNo * 104729) >>> 0; }
+
+function startBowlRound() {
+  let now = millis();
+  bowl.round++;
+  bowl.throwNo = 1;
+  bowl.hitCount = 0;
+  bowl.coward = -1;
+  bowl.cowardTo = -1;
+  bowl.cowardMs = 0;
+  bowl.ufoPin = -1;
+  bowl.ufoMs = 0;
+  bowl.ufoDone = false;
+  bowl.roundMs = now;
+  seedBowl(0);
+  bowl.pins = newPins();
+  const daily = null;
+
+  if (daily && daily.scene >= 0) bowl.scene = daily.scene;
+  else if (bowl.mode == BMODE_LIVES) bowl.scene = (((bowl.round - 1) / 3) % BSCENE_COUNT);
+  else bowl.scene = (bowl.round <= 2) ? BSCENE_DAY : (bowl.round <= 4 ? BSCENE_NIGHT : BSCENE_WINTER);
+
+  // Najwyzej jedno utrudnienie na runde i nie dwa razy to samo pod rzad
+  let previous = bowl.hazard;
+  bowl.hazard = BHAZ_NONE;
+  if (daily && daily.hazard >= 0) bowl.hazard = daily.hazard;
+  else if (bowl.round >= 2 && bowlRand(10) > 0) {
+    do bowl.hazard = (1 + bowlRand(BHAZ_COUNT - 1));
+    while (bowl.hazard == previous);
+  }
+  let plain = !(daily && daily.hazard >= 0);
+  bowl.love = plain && (bowlForce == BFORCE_LOVE || (bowlForce == BFORCE_NONE && bowlRand(12) == 0));
+  if (bowl.love) bowl.hazard = BHAZ_NONE;
+
+  // Kazde losowanie w osobnej linii: kolejnosc musi byc taka sama na ramce i na telefonie
+  if (bowl.hazard == BHAZ_WIND) {
+    bowl.wind = 0.34 + bowlRand(67) / 100.0;
+    if (bowlRand(2) == 0) bowl.wind = -bowl.wind;
+  }
+  if (bowl.hazard == BHAZ_HEDGEHOG) bowl.hedgePhase = bowlRand(628) / 100.0;
+  if (bowl.hazard == BHAZ_PUDDLE) {
+    let side = bowlRand(2) ? 128.0 + bowlRand(10) : 184.0 + bowlRand(10);
+    bowl.puddleX = BOWL_START_X + (side - BOWL_START_X) * BOWL_PUDDLE_U + 6.0;
+  }
+  if (bowl.hazard == BHAZ_HELMET) {
+    bowl.pins[bowlRand(3)].helmet = true;
+    if (bowl.round >= 4 || daily) bowl.pins[3 + bowlRand(3)].helmet = true;
+  }
+  if (bowl.hazard == BHAZ_COWARD) {
+    bowl.coward = bowlRand(BOWL_PINS);
+    let hole = (bowl.coward + 1 + bowlRand(BOWL_PINS - 1)) % BOWL_PINS;
+    bowl.pins[hole].present = false; // jedna norka czeka na tchorza
+    bowl.cowardMs = now;
+  }
+  let goldDay = daily && daily.goal == BGOAL_GOLD;
+  if (!bowl.love && (goldDay || bowlRand(100) < 35)) {
+    let k = bowlRand(BOWL_PINS);
+    if (bowl.pins[k].present && !bowl.pins[k].helmet && k != bowl.coward) bowl.pins[k].gold = true;
+    else if (goldDay) for (const p of bowl.pins) if (p.present && !p.helmet && p !== bowl.pins[Math.max(0, bowl.coward)]) { p.gold = true; break; }
+  }
+  if (!bowl.love && bowl.hazard != BHAZ_COWARD && (bowlForce == BFORCE_UFO || (bowlForce == BFORCE_NONE && bowl.round >= 2 && bowlRand(15) == 0))) {
+    bowl.ufoPin = 1 + bowlRand(BOWL_PINS - 1);
+    if (bowl.pins[bowl.ufoPin].helmet || bowl.pins[bowl.ufoPin].gold) bowl.ufoPin = -1;
+    else bowl.ufoMs = now + 1200;
+  }
+  if (bowlForce == BFORCE_DANCE) bowl.nextDance = true;
+  startBowlThrow();
+}
+
+function startBowlThrow() {
+  seedBowl(bowl.throwNo);
+  bowl.bigBall = (bowlRand(100) < 12);
+  bowl.splash = false;
+  bowl.throwMs = millis();
+  let thief = (bowlForce == BFORCE_THIEF) || (bowlForce == BFORCE_NONE && bowl.round >= 2 && bowl.ufoPin < 0 && bowlRand(16) == 0);
+  if (thief && bowl.throwNo == 1) {
+    setBowlPhase(BOWL_THIEF);
+    
+  } else {
+    setBowlPhase(BOWL_AIM);
+  }
+}
+
+function releaseBowlBall() {
+  let v = bowl.power;
+  let end = bowl.aimX + (randInt(61) - 30) / 10.0;                      // lapka nigdy nie jest idealna
+  if (v > BOWL_SWEET_HIGH) end += (randInt(2) ? 1 : -1) * (8 + randInt(9)); // za mocno = niecelnie
+  if (bowl.hazard == BHAZ_WIND) end += bowl.wind * 44.0 * (1.35 - 0.6 * v);  // mocny rzut mniej znosi
+  bowl.endX = end;
+  bowl.rollEnd = 1.0;
+  bowl.result = BRES_HIT;
+  bowl.splash = false;
+  bowl.rollMs = (1450.0 - 600.0 * v);
+
+  if (bowl.hazard == BHAZ_HEDGEHOG) {
+    let x, y;
+    [x, y] = bowlPath(BOWL_HEDGE_U);
+    let hx = bowlHedgeX(NOW + (bowl.rollMs * BOWL_HEDGE_U));
+    if (Math.abs(hx - x) < (bowl.bigBall ? 36.0 : 26.0)) {
+      bowl.result = BRES_HEDGEHOG;
+      bowl.hedgeHitX = hx;
+      bowl.rollEnd = BOWL_HEDGE_U;
+    }
+  }
+  if (bowl.hazard == BHAZ_PUDDLE && bowl.result == BRES_HIT) {
+    let x, y;
+    [x, y] = bowlPath(BOWL_PUDDLE_U);
+    if (Math.abs(x - bowl.puddleX) < 22.0) {
+      bowl.splash = true;
+      bowl.power = bowlClamp(v + (bowl.scene == BSCENE_WINTER ? 0.3 : -0.4));
+      if (bowl.scene == BSCENE_WINTER) bowl.endX += (randInt(2) ? 1 : -1) * 14.0; // na lodzie ucieka w bok
+    }
+  }
+  if (bowl.result == BRES_HIT && bowl.power < 0.22) {
+    bowl.result = BRES_WEAK;
+    bowl.rollEnd = Math.max(bowl.splash ? BOWL_PUDDLE_U + 0.08 : 0.3, 0.35 + bowl.power * 2.0);
+  }
+  bowl.rollMs = (bowl.rollMs * Math.max(0.4, bowl.rollEnd));
+  setBowlPhase(BOWL_ROLL);
+}
+
+function resolveBowlHit() {
+  let now = millis();
+  bowl.hitCount = 0;
+  const wanted = [ false ];
+  if (bowl.result == BRES_HIT) {
+    let v = bowl.power, x = bowl.endX;
+    let sweet = (v >= BOWL_SWEET_LOW && v <= BOWL_SWEET_HIGH);
+    let reach = (13.0 + 5.0 * v) * (bowl.bigBall ? 1.7 : 1.0);
+    const BEHIND = [ [ 1, 2 ], [ 3, 4 ], [ 4, 5 ] ];
+    let perfect = sweet && Math.abs(x - 160.0) < 8.0;
+    for (let i = 0; i < BOWL_PINS; i++) {
+      let p = bowl.pins[i];
+      if (!p.present || !p.up) continue;
+      if (perfect || Math.abs(x - BOWL_PX[i]) < reach) wanted[i] = true;
+      if (!wanted[i] || p.helmet || i > 2) continue;
+      for (let k = 0; k < 2; k++) { // trafiony wpada na tych za soba
+        let chance = sweet ? 0.88 : (v > BOWL_SWEET_HIGH ? 0.6 : 0.15 + 0.6 * v);
+        let away = (k == 0) ? (x > BOWL_PX[i] + 3) : (x < BOWL_PX[i] - 3);
+        if (Math.abs(x - BOWL_PX[i]) > 6.0) chance += away ? 0.1 : -0.3;
+        if (randInt(1000) < Math.trunc(chance * 1000)) wanted[BEHIND[i][k]] = true;
+      }
+    }
+  }
+  let multiplier = bowlMultiplier(), order = 0, before = bowl.score;
+  for (let i = 0; i < BOWL_PINS; i++) {
+    let p = bowl.pins[i];
+    if (!wanted[i] || !p.present || !p.up) continue;
+    if (p.helmet) { // kask odlatuje, krecik zostaje
+      p.helmet = false;
+      p.helmetMs = now;
+      continue;
+    }
+    p.up = false;
+    p.hitMs = now + (order++ * 55);
+    p.points = (p.gold ? 30 : 10) * multiplier;
+    bowl.score += p.points;
+    bowl.hitCount++;
+    bowl.moleCount++;
+    if (p.gold) bowl.goldCount++;
+  }
+  if (bowl.result == BRES_HIT && bowl.hitCount == 0 && !bowlHelmetFlew()) bowl.result = BRES_MISS;
+  if (bowlAllDown()) {
+    if (bowl.throwNo == 1) {
+      bowl.score += 30 * multiplier;
+      bowl.cleanCount++;
+      bowl.streak++;
+      if (bowl.streak % 3 == 0) bowl.nextDance = true;
+    } else {
+      bowl.score += 10;
+      bowl.streak = 0;
+    }
+    if (bowl.love && !bowl.test) ;
+  } else {
+    bowl.streak = 0;
+  }
+  bowl.gain = bowl.score - before;
+  setBowlPhase(BOWL_HIT);
+}
+
+function nextBowlThrow() {
+  let cleared = bowlAllDown();
+  if (!cleared && bowl.throwNo == 1) {
+    bowl.throwNo = 2;
+    startBowlThrow();
+    return;
+  }
+  if (cleared && bowl.nextDance) {
+    bowl.nextDance = false;
+    setBowlPhase(BOWL_DANCE);
+    
+    return;
+  }
+  finishBowlRound(cleared);
+}
+
+function finishBowlRound() { if (bowl.round >= 5) finishBowlGame(); else startBowlRound(); }
+
+function takeBowlMoleByUfo() {
+  bowl.ufoDone = true;
+  bowl.pins[bowl.ufoPin].present = false;
+  
+}
+
+function moveBowlCoward() {
+  let moved = bowl.pins[bowl.coward];
+  bowl.pins[bowl.coward] = newPin();
+  bowl.pins[bowl.coward].present = false;
+  bowl.pins[bowl.cowardTo] = moved;
+  bowl.coward = bowl.cowardTo;
+  bowl.cowardTo = -1;
+  bowl.cowardMs = millis();
+}
+
+function drawBigCatHead(x, y, eyes) {
+  
+  for (let side = -1; side <= 1; side += 2) {
+    g.fillTriangle(x + side * 38, y - 10, x + side * 10, y - 32, x + side * 32, y - 56, CAT_ORANGE);
+    g.fillTriangle(x + side * 31, y - 22, x + side * 19, y - 31, x + side * 29, y - 46, CAT_PINK);
+  }
+  g.fillEllipse(x, y, 41, 35, CAT_ORANGE);
+  for (let i = -1; i <= 1; i++) {
+    g.drawWideLine(x + i * 10, y - 31 + Math.abs(i) * 2, x + i * 8, y - 19, 2, CAT_STRIPE);
+  }
+  g.fillEllipse(x, y + 15, 21, 14, TFT_WHITE);
+  g.fillTriangle(x - 6, y + 5, x + 6, y + 5, x, y + 12, CAT_PINK);
+  g.drawArc(x - 5, y + 13, 5, 4, 0, 180, 0x6A47);
+  g.drawArc(x + 5, y + 13, 5, 4, 0, 180, 0x6A47);
+
+  for (let side = -1; side <= 1; side += 2) {
+    g.drawWideLine(x + side * 39, y + 2, x + side * 30, y + 3, 1, CAT_STRIPE);
+    g.drawLine(x + side * 20, y + 12, x + side * 48, y + 7, TFT_WHITE);
+    g.drawLine(x + side * 20, y + 17, x + side * 47, y + 19, TFT_WHITE);
+    let ex = x + side * 17;
+    if (eyes == CAT_EYES_HAPPY) {
+      g.drawWideLine(ex - 7, y, ex, y - 7, 1.5, TFT_BLACK);
+      g.drawWideLine(ex, y - 7, ex + 7, y, 1.5, TFT_BLACK);
+      g.fillEllipse(x + side * 29, y + 10, 6, 4, CAT_PINK);
+    } else if (eyes == CAT_EYES_CLOSED) {
+      g.fillRect(ex - 7, y - 4, 15, 3, TFT_BLACK);
+    } else {
+      let look = (eyes == CAT_EYES_LEFT) ? -3 : ((eyes == CAT_EYES_RIGHT) ? 3 : 0);
+      g.fillEllipse(ex, y - 3, 7, 9, 0xC586);
+      g.fillEllipse(ex + look, y - 3, 3, 8, TFT_BLACK);
+      g.fillCircle(ex + 2 + look, y - 6, 1, TFT_WHITE);
+    }
+  }
+}
+
+function drawMouse(x, y, k, step, kind) {
+  
+  let n = (v) => { return Math.round(v * k); };
+  let body = (kind == RUN_GOLD) ? 0xFE00 : 0x8410;
+  let hop = (step % 2) ? n(1) : 0;
+  y -= hop;
+  for (let i = 0; i < 5; i++) g.fillCircle(x + n(11 + i * 3), y - n(5) - Math.round(Math.sin(step * 0.8 + i) * 2), Math.max(1, n(1)), CAT_PINK);
+  g.fillEllipse(x + n(2), y - n(7), n(11), n(7), body);
+  g.fillCircle(x - n(8), y - n(8), n(6), body);
+  g.fillCircle(x - n(6), y - n(15), n(4), body);
+  g.fillCircle(x - n(6), y - n(15), n(2), CAT_PINK);
+  g.fillCircle(x - n(14), y - n(7), Math.max(1, n(2)), CAT_PINK);
+  g.fillCircle(x - n(10), y - n(10), Math.max(1, n(1)), TFT_BLACK);
+  let leg = (step % 2) ? n(3) : -n(3);
+  g.fillEllipse(x - n(3) + leg, y - 1 + hop, n(3), Math.max(1, n(1.5)), CAT_PINK);
+  g.fillEllipse(x + n(6) - leg, y - 1 + hop, n(3), Math.max(1, n(1.5)), CAT_PINK);
+}
+
+function drawCatHead(hx, hy, d, eyesClosed) {
+  
+  g.fillTriangle(hx - 8, hy - 3, hx - 2, hy - 7, hx - 7, hy - 13, CAT_ORANGE);
+  g.fillTriangle(hx + 8, hy - 3, hx + 2, hy - 7, hx + 7, hy - 13, CAT_ORANGE);
+  g.fillTriangle(hx - 6, hy - 6, hx - 4, hy - 7, hx - 6, hy - 10, CAT_PINK);
+  g.fillTriangle(hx + 6, hy - 6, hx + 4, hy - 7, hx + 6, hy - 10, CAT_PINK);
+  g.fillEllipse(hx, hy, 9, 8, CAT_ORANGE);
+  g.drawFastVLine(hx - 2, hy - 7, 3, CAT_STRIPE);
+  g.drawFastVLine(hx, hy - 8, 4, CAT_STRIPE);
+  g.drawFastVLine(hx + 2, hy - 7, 3, CAT_STRIPE);
+  g.fillEllipse(hx + d * 2, hy + 4, 5, 3, TFT_WHITE);
+  g.fillRect(hx + d * 2 - 1, hy + 2, 3, 2, CAT_PINK);
+  for (let side = -1; side <= 1; side += 2) {
+    let ex = hx + d * 2 + side * 4;
+    if (eyesClosed) g.drawFastHLine(ex - 1, hy - 1, 3, TFT_BLACK);
+    else g.fillRect(ex, hy - 2, 2, 3, TFT_BLACK);
+  }
+}
+
+function drawCatTail(x, y, d, wave) {
+  
+  const POINTS = [ [-15, -15], [-19, -17], [-22, -20], [-24, -24], [-25, -28], [-24, -32], [-22, -35] ];
+  for (let i = 0; i < 7; i++) {
+    let sway = (i > 2) ? wave * (i - 2) / 3 : 0;
+    g.fillCircle(x + d * (POINTS[i][0] + sway), y + POINTS[i][1], 3, (i % 2 == 0) ? CAT_ORANGE : CAT_CREAM);
+  }
+}
+
+function drawRunningCat(x, y, d, step) {
+  
+  let swing = (step % 4 < 2) ? 4 : -4;
+  let lift = (step % 2 == 0) ? 0 : 1;
+  y -= lift;
+  drawCatTail(x, y, d, (step % 4 < 2) ? 2 : -2);
+
+  // Dalsze nogi, tulow, blizsze nogi z bialymi lapkami
+  g.drawWideLine(x + d * -10, y - 9, x + d * (-10 - swing), y - 2, 2, CAT_STRIPE);
+  g.drawWideLine(x + d * 9, y - 9, x + d * (9 + swing), y - 2, 2, CAT_CREAM);
+  g.fillEllipse(x, y - 14, 17, 8, CAT_ORANGE);
+  for (let i = 0; i < 4; i++) g.drawWideLine(x + d * (-11 + i * 5), y - 20, x + d * (-12 + i * 5), y - 14, 1, CAT_STRIPE);
+  g.fillEllipse(x + d * 12, y - 13, 6, 7, TFT_WHITE);
+  g.drawWideLine(x + d * -12, y - 10, x + d * (-12 + swing), y - 2, 2, CAT_ORANGE);
+  g.drawWideLine(x + d * 12, y - 9, x + d * (12 - swing), y - 2, 2, TFT_WHITE);
+  g.fillEllipse(x + d * (-12 + swing + 1), y - 2, 3, 2, TFT_WHITE);
+  g.fillEllipse(x + d * (12 - swing + 1), y - 2, 3, 2, TFT_WHITE);
+  drawCatHead(x + d * 20, y - 23, d, false);
+}
+
+function drawTwinkle(x, y, r, color) {
+  
+  g.drawFastHLine(x - r, y, r * 2 + 1, color);
+  g.drawFastVLine(x, y - r, r * 2 + 1, color);
+  g.fillCircle(x, y, Math.max(1, r / 3), color);
+}
+
+function drawConfetti(bottom) {
+  
+  const C = [ 0xF800, 0xFFE0, 0x05E0, 0x3B9F, 0xF810 ];
+  for (let i = 0; i < 26; i++) {
+    let fall = animLoop(2.6 + (i % 5) * 0.4, i * 0.273);
+    let x = 16 + (i * 47) % 288 + Math.round(Math.sin(fall * 9.0 + i) * 8.0);
+    let y = 14 + Math.trunc(fall * (bottom - 14));
+    let flip = 1 + Math.trunc(Math.abs(Math.sin(fall * 20.0 + i)) * 5.0);
+    g.fillRect(x, y, 6, flip, C[i % 5]);
+  }
+}
+
+function drawMiniHeart(cx, cy, r, color) {
+  
+  let r2 = Math.max(2, r / 2);
+  g.fillCircle(cx - r2, cy - r2 / 2, r2, color);
+  g.fillCircle(cx + r2, cy - r2 / 2, r2, color);
+  g.fillTriangle(cx - r, cy - r2 / 2 + 1, cx + r, cy - r2 / 2 + 1, cx, cy + r, color);
+}
+
+function mixColor(a, b, f) { f = Math.max(0, Math.min(1, f)); const m = (s, k) => ((a >> s) & k) + Math.trunc((((b >> s) & k) - ((a >> s) & k)) * f); return (m(11, 31) << 11) | (m(5, 63) << 5) | m(0, 31); }
+
+function animLoop(period, offset) { const v = animSeconds() / period + offset; return v - Math.floor(v); }
+
+function animWave(period, amp) {
+  return Math.sin(animSeconds() * (2.0 * Math.PI) / period) * amp;
+}
+
+// --- petla i dotyk, te same czasy co na ramce ---
+function step(){
+  const t=NOW-bowl.phaseMs;
+  switch(bowl.phase){
+    case BOWL_WINDUP:if(t>=420)releaseBowlBall();break;
+    case BOWL_ROLL:if(t>=bowl.rollMs)resolveBowlHit();break;
+    case BOWL_HIT:if(t>=(bowlAllDown()?3000:2300))nextBowlThrow();break;
+    case BOWL_DANCE:if(t>=3600)finishBowlRound();break;
+    case BOWL_THIEF:if(t>=3200){bowl.throwMs=NOW;setBowlPhase(BOWL_AIM)}break}
+  if(bowl.phase===BOWL_AIM||bowl.phase===BOWL_POWER){
+    if(bowl.ufoMs&&!bowl.ufoDone&&bowlSince(bowl.ufoMs)>1.3)takeBowlMoleByUfo();
+    if(bowl.coward>=0&&bowl.pins[bowl.coward].up){
+      if(bowl.cowardTo>=0){if(NOW-bowl.cowardMs>=420)moveBowlCoward()}
+      else if(NOW-bowl.cowardMs>=2300){for(let i=0;i<6;i++)if(!bowl.pins[i].present)bowl.cowardTo=i;bowl.cowardMs=NOW}}}}
+function tap(){
+  if(bowl.phase===BOWL_AIM){
+    if(NOW-bowl.phaseMs<250)return;
+    if(NOW-bowl.throwMs>=BOWL_LOOK_MS){bowl.throwMs=bowl.phaseMs=NOW;return}
+    bowl.aimX=160+bowlSwing()*54;
+    if(bowl.ufoMs&&!bowl.ufoDone){if(bowlSince(bowl.ufoMs)>1)takeBowlMoleByUfo();else{bowl.ufoPin=-1;bowl.ufoMs=0}}
+    setBowlPhase(BOWL_POWER)
+  }else if(bowl.phase===BOWL_POWER){if(NOW-bowl.phaseMs<120)return;bowl.power=bowlPowerNow();if(bowl.cowardTo>=0)moveBowlCoward();setBowlPhase(BOWL_WINDUP)}
+  else if(bowl.phase===BOWL_HIT&&NOW-bowl.phaseMs>=1100)nextBowlThrow()}
+function attract(){ // tlo pod menu: kreciki zerkaja z norek
+  drawBowlBackdrop(BSCENE_DAY);const S=[0xF800,0x1C9F,0xFD20,0x9817,0x05E8,0xFFE0];
+  for(let i=5;i>=0;i--){const pop=Math.sin(animSeconds()*1.7+i*2.1);drawBowlMole(BOWL_PX[i],BOWL_PY[i],BOWL_PS[i],0,pop>.8?(pop-.8)*5:.03,Math.sin(animSeconds()+i),S[i])}
+  drawBouncingWord('KRĘGLE',66,5,0,0xF800,TFT_WHITE)}
+let last=0,t0=0;
+function frame(t){requestAnimationFrame(frame);NOW=Math.round(t)+1000;ctx.setTransform(scale,0,0,scale,0,0);
+  if(!bowl||bowl.phase===BOWL_MENU){attract();return}
+  if(bowl.phase===BOWL_END){drawBowlBackdrop(bowl.scene);drawBowlPins();drawBowlAir(bowl.scene);return}
+  step();if(bowl.phase!==BOWL_END)drawBowlScreen();g.clearClipRect()}
+function fit(){const w=innerWidth,h=$('app').clientHeight||innerHeight,k=Math.min(w/320,h/480),d=Math.min(3,devicePixelRatio||1);cv.style.width=320*k+'px';cv.style.height=480*k+'px';cv.width=Math.round(320*k*d);cv.height=Math.round(480*k*d);scale=cv.width/320;for(const s in back)delete back[s]}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(bowl&&bowl.phase!==BOWL_MENU&&bowl.phase!==BOWL_END)tap()});
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&bowl&&bowl.phase!==BOWL_END&&$('start').hidden){e.preventDefault();if(!e.repeat)tap()}});
+addEventListener('resize',fit);try{tg.onEvent('viewportChanged',fit)}catch(e){}
+
+// --- menu i wynik ---
+const wins=pair('w'),best=pair('r');
+$('rival').textContent=RIVAL;$('w1').textContent=wins[0];$('w2').textContent=wins[1];$('r1').textContent=best[0];$('r2').textContent=best[1];
+const played=(()=>{try{return localStorage.getItem('kregle-'+SEED)}catch(e){return null}})();
+if(SEED&&played){$('intro').textContent=`Ten pojedynek już rozegrałeś: ${played} pkt.`;$('duel').textContent='Wyślij wynik ponownie'}
+else if(SEED)$('intro').textContent=`${RIVAL} ma ${GOAL} pkt. Masz jedną partię na tym samym torze.`;
+else if(WAIT){$('intro').textContent=`Twoje ${WAIT} pkt czeka na odpowiedź. Do tego czasu możesz potrenować.`;$('duel').disabled=true}
+else $('intro').textContent='5 rund po 2 rzuty. Twój wynik będzie do pobicia na tym samym torze.';
+function start(train){
+  training=train;TARGET=!train&&SEED?GOAL:0;$('start').hidden=$('end').hidden=true;
+  bowl=newBowl(train?0:(SEED||1+randInt(999999999)));startBowlRound();try{tg.enableClosingConfirmation()}catch(e){}}
+function finishBowlGame(){
+  setBowlPhase(BOWL_END);const s=bowl.score;
+  if(!training&&SEED)try{localStorage.setItem('kregle-'+SEED,s)}catch(e){}
+  $('endTitle').textContent=training?'Koniec treningu':(TARGET?(s>TARGET?'Wygrywasz!':s<TARGET?`${RIVAL} lepsza strona`:'Remis!'):'Koniec partii');
+  if(!training&&TARGET&&s<TARGET)$('endTitle').textContent='Tym razem się nie udało';
+  $('endScore').textContent=s+' pkt';
+  $('endText').textContent=(TARGET?`${RIVAL}: ${TARGET} pkt. `:'')+`Schowane kreciki: ${bowl.moleCount}, za jednym rzutem: ${bowl.cleanCount}.`;
+  $('send').hidden=training;$('send').textContent=SEED?'Wyślij wynik':'Rzuć wyzwanie';$('again').textContent=training?'Jeszcze raz':'Nie wysyłaj, wróć';
+  $('again').hidden=!training&&!!SEED;$('end').hidden=false}
+function send(seed,s,m,c){
+  const d=`KB1|${seed}|${s}|${m}|${c}`;let ok=false;
+  try{if(tg&&tg.platform!=='unknown'){tg.disableClosingConfirmation&&tg.disableClosingConfirmation();tg.sendData(d);ok=true}}catch(e){}
+  setTimeout(async()=>{let copied=false;try{await navigator.clipboard.writeText(d);copied=true}catch(e){}
+    $('endText').textContent=(copied?'Skopiowałem wynik. Wklej go do czatu z botem: ':'Telegram nie przyjął wyniku. Wyślij botowi tę wiadomość: ')+d;$('end').hidden=false;$('start').hidden=true},ok?2500:0)}
+$('duel').onclick=()=>{if(SEED&&played){$('endTitle').textContent='Wysyłam';$('endScore').textContent=played+' pkt';send(SEED,+played,0,0)}else start(false)};
+$('train').onclick=()=>start(true);
+$('send').onclick=()=>send(bowl.seed,bowl.score,bowl.moleCount,bowl.cleanCount);
+$('again').onclick=()=>{if(training)start(true);else{bowl.phase=BOWL_MENU;$('end').hidden=true;$('start').hidden=false}};
+fit();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
