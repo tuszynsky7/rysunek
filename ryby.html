@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Na ryby!</title>
+<title>Lodowisko, ryby i sklep</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--ink:#16324a;--card:#fdfcf4;--red:#d3262c;--sea:#1b6fa8;--line:#c9dbe4;--soft:#5b7284}
@@ -49,21 +49,25 @@ td.win{color:var(--red);font-weight:800}
 .duel span{font-size:44px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
 .big{font-size:34px;font-weight:800;line-height:1.1;color:var(--red);font-variant-numeric:tabular-nums}
 .center{text-align:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 4px;padding:0 16px;scrollbar-width:none;touch-action:pan-x}
+.tabs button{width:auto;flex:none;min-height:42px;padding:4px 14px;background:#e2eef4;color:var(--ink);border-radius:99px;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 </style>
 </head>
 <body>
 <div id="app"><canvas id="c" aria-label="Łowienie. Dotknij, aby zarzucić, dotknij, gdy spławik zniknie, a potem trzymaj palec, by podnosić pasek."></canvas>
-<section class="sheet" id="menu"><div class="head"><h1>Na ryby!</h1><div class="coins" data-coins></div></div>
+<section class="sheet" id="menu"><div class="head"><h1>Gramy!</h1><div class="coins" data-coins></div></div>
   <p id="now"></p>
-  <div class="stack"><button id="go"></button></div>
+  <div class="stack"><button data-open="skate" id="goSkate"></button><button id="go"></button></div>
   <div class="row"><button class="second" data-open="places">Łowisko</button><button class="second" data-open="album">Album</button><button class="second" data-open="table">Rekordy</button></div>
-  <div class="stack"><button class="second" data-open="wardrobe">Szafa: przebierz się</button><button id="send"></button></div>
+  <div class="stack"><button class="second" data-open="wardrobe">Sklepik i szafa</button><button id="send"></button></div>
 </section>
 <section class="sheet full" id="places" hidden><div class="head"><h1>Łowiska</h1><div class="coins" data-coins></div></div><div class="scroll places" id="placeList"></div><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
 <section class="sheet full" id="album" hidden><div class="head"><h1 id="albumTitle"></h1></div><div class="scroll" id="albumList"></div><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
 <section class="sheet full" id="table" hidden><div class="head"><h1>Kto złowił cięższe?</h1></div><div class="scroll" id="tableList"></div><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
-<section class="sheet" id="wardrobe" hidden style="height:56%"><div class="head"><h1>Szafa</h1><div class="coins" data-coins></div></div><p id="wearInfo">Dotknij, żeby przymierzyć.</p><div class="scroll" id="wearList"></div><div class="row" style="grid-template-columns:1fr 1fr"><button id="wearDo"></button><button class="second" id="wearBack">Wróć</button></div></section>
+<section class="sheet" id="wardrobe" hidden style="height:60%"><div class="head"><h1>Sklepik</h1><div class="coins" data-coins></div></div><div class="tabs" id="tabs"></div><p id="wearInfo">Dotknij, żeby przymierzyć.</p><div class="scroll" id="wearList"></div><div class="row" style="grid-template-columns:1fr 1fr"><button id="wearDo"></button><button class="second" id="wearBack">Wróć</button></div></section>
 <section class="sheet center" id="result" hidden><h1 id="rName"></h1><div class="big" id="rWeight"></div><p id="rText"></p><div class="stack"><button id="again">Łów dalej</button><button class="second" data-open="menu">Do menu</button></div></section>
+<section class="sheet center" id="skateEnd" hidden><h1 id="sTitle"></h1><div class="big" id="sScore"></div><p id="sText"></p><div class="stack"><button data-open="skate">Jeszcze raz</button><button class="second" id="sSend">Wyślij wynik na ramkę</button><button class="second" data-open="menu">Do menu</button></div></section>
 <section class="sheet center" id="sentBox" hidden><h1>Wysyłam…</h1><p id="sentText"></p><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
 </div>
 <script>
@@ -111,7 +115,14 @@ const KP_NONE=0,KP_SPOTS=1,KP_STRIPES=2,KP_BELLY=3,KP_EMBLEM=4,KP_BONES=5,KP_PLA
 const KH_NONE=0,KH_DINO=1,KH_COW=2,KH_SHARK=3,KH_BEE=4,KH_CACTUS=5,KH_BANANA=6,KH_FROG=7,KH_CAT=8;
 const KB_NONE=0,KB_CAPE=1,KB_WINGS=2,KB_TAIL=3;
 const HOLD_NONE=0,HOLD_PERFUME=1,HOLD_SEA=2,HOLD_VANILLA=3,HOLD_ROSE=4,HOLD_NIGHT=5,HOLD_CITRUS=6,HOLD_MATCHA=7,HOLD_BERRY=8,HOLD_COFFEE=9,HOLD_BALLOON=10,HOLD_TEDDY=11,HOLD_PIZZA=12,HOLD_SWORD=13,HOLD_CAMERA=14,HOLD_WAND=15,HOLD_FLOWER=16,HOLD_DUCK=17,HOLD_ICED=18,HOLD_CODE=19,HOLD_SCALES=20,HOLD_RING=21,HOLD_BAG=22;
-const JUNK_KACPER=6;
+const NECK_NONE=0,NECK_SCARF=1,NECK_BOW=2,NECK_BANDANA=3,NECK_MEDAL=4,NECK_TIE=5,NECK_CAPE=6;
+const MW_NONE=0,MW_DUNGAREES=1,MW_SAILOR=2,MW_TUXEDO=3,MW_BEE=4,MW_LADYBUG=5,MW_SUPER=6,MW_TUTU=7,MW_BONES=8,MW_SPACE=9,MW_MELON=10,MW_HAWAII=11,MW_PUFFER=12,MW_PYJAMA=13,MW_KNIGHT=14,MW_BARISTA=15,MW_CACTUS=16,MW_COUNT=17;
+const CUT_SWEATER=0,CUT_PUFFER=1,CUT_TOP=2,CUT_DRESS=3,CUT_LONG_DRESS=4,CUT_SKIRT=5,CUT_COAT=6,CUT_GOWN=7,CUT_SWIM=8;
+const PAT_NONE=0,PAT_RIBS=1,PAT_HEARTS=2,PAT_FLOWERS=3,PAT_STRIPES=4,PAT_STARS=5,PAT_PLAID=6,PAT_BONES=7,PAT_LACE=8,PAT_BUTTONS=9,PAT_COW=10,PAT_ZIP=11,PAT_BLAZER=12,PAT_VEST=13,PAT_NORDIC=14,PAT_BOWS=15;
+const EX_PEARLS=1,EX_PENDANT=2,EX_CHOKER=4,EX_CAPE=8,EX_BAT=16,EX_LACING=32,EX_COLLAR=64,EX_FAIRY=128,EX_GOLF=256,EX_TIGHTS=512,EX_STRAPS=1024,EX_HELMET=2048,EX_FUR=4096,EX_CROSSBAG=8192,EX_PACK=16384,EX_JABOT=32768;
+const SKATE_READY=0,SKATE_RUN=1,SKATE_OVER=2;
+const ST_HEART=0,ST_COIN=1,ST_HOLE=2,ST_CONE=3,ST_MOLE=4,ST_CHOCO=5,ST_STAR=6,ST_ROLBA=7,ST_MATCHA=8;
+const JUNK_BOY=6;
 const JUNK_CAT=7;
 const FISH_WATER_NAME=[ "STAW", "RZEKA", "JEZIORO", "MORZE", "PRZERĘBEL", "RAFA", "GŁĘBINA", "OKAZJE" ];
 const FISH_RAR_NAME=[ "częsta", "niezwykła", "rzadka", "epicka", "legendarna", "mityczna" ];
@@ -189,29 +200,29 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_CAT_HAT,art:HAT_TOP,price:80,name:"cylinder"},
 {slot:SL_CAT_HAT,art:HAT_VIKING,price:120,name:"wiking"},
 {slot:SL_CAT_HAT,art:HAT_CROWN,price:200,name:"korona"},
-{slot:SL_CAT_NECK,art:0,price:30,name:"szalik"},
-{slot:SL_CAT_NECK,art:0,price:35,name:"muszka"},
-{slot:SL_CAT_NECK,art:0,price:30,name:"chustka"},
-{slot:SL_CAT_NECK,art:0,price:90,name:"medal"},
-{slot:SL_CAT_NECK,art:0,price:150,name:"peleryna"},
+{slot:SL_CAT_NECK,art:NECK_SCARF,price:30,name:"szalik"},
+{slot:SL_CAT_NECK,art:NECK_BOW,price:35,name:"muszka"},
+{slot:SL_CAT_NECK,art:NECK_BANDANA,price:30,name:"chustka"},
+{slot:SL_CAT_NECK,art:NECK_MEDAL,price:90,name:"medal"},
+{slot:SL_CAT_NECK,art:NECK_CAPE,price:150,name:"peleryna"},
 {slot:SL_CAT_EYES,art:EYES_GLASSES,price:50,name:"okulary"},
 {slot:SL_CAT_EYES,art:EYES_SUN,price:60,name:"ciemne"},
 {slot:SL_CAT_EYES,art:EYES_MONOCLE,price:70,name:"monokl"},
 {slot:SL_CAT_EYES,art:EYES_HEARTS,price:85,name:"serduszka"},
-{slot:SL_MOLE_HAT,art:0,price:45,name:"daszek"},
-{slot:SL_MOLE_HAT,art:0,price:50,name:"kucharz"},
-{slot:SL_MOLE_HAT,art:0,price:70,name:"górnik"},
-{slot:SL_MOLE_HAT,art:0,price:110,name:"czarodziej"},
-{slot:SL_MOLE_HAT,art:0,price:60,name:"wianek"},
-{slot:SL_MOLE_HAT,art:0,price:80,name:"cylinder"},
-{slot:SL_MOLE_HAT,art:0,price:200,name:"korona"},
-{slot:SL_MOLE_NECK,art:0,price:30,name:"szalik"},
-{slot:SL_MOLE_NECK,art:0,price:35,name:"muszka"},
-{slot:SL_MOLE_NECK,art:0,price:40,name:"krawat"},
-{slot:SL_MOLE_NECK,art:0,price:150,name:"peleryna"},
-{slot:SL_MOLE_EYES,art:0,price:50,name:"okulary"},
-{slot:SL_MOLE_EYES,art:0,price:60,name:"ciemne"},
-{slot:SL_MOLE_EYES,art:0,price:85,name:"serduszka"},
+{slot:SL_MOLE_HAT,art:HAT_CAP,price:45,name:"daszek"},
+{slot:SL_MOLE_HAT,art:HAT_CHEF,price:50,name:"kucharz"},
+{slot:SL_MOLE_HAT,art:HAT_MINER,price:70,name:"górnik"},
+{slot:SL_MOLE_HAT,art:HAT_WIZARD,price:110,name:"czarodziej"},
+{slot:SL_MOLE_HAT,art:HAT_FLOWERS,price:60,name:"wianek"},
+{slot:SL_MOLE_HAT,art:HAT_TOP,price:80,name:"cylinder"},
+{slot:SL_MOLE_HAT,art:HAT_CROWN,price:200,name:"korona"},
+{slot:SL_MOLE_NECK,art:NECK_SCARF,price:30,name:"szalik"},
+{slot:SL_MOLE_NECK,art:NECK_BOW,price:35,name:"muszka"},
+{slot:SL_MOLE_NECK,art:NECK_TIE,price:40,name:"krawat"},
+{slot:SL_MOLE_NECK,art:NECK_CAPE,price:150,name:"peleryna"},
+{slot:SL_MOLE_EYES,art:EYES_GLASSES,price:50,name:"okulary"},
+{slot:SL_MOLE_EYES,art:EYES_SUN,price:60,name:"ciemne"},
+{slot:SL_MOLE_EYES,art:EYES_HEARTS,price:85,name:"serduszka"},
 {slot:SL_KAC_BODY,art:1,price:70,name:"sweter"},
 {slot:SL_KAC_BODY,art:2,price:70,name:"hawajska"},
 {slot:SL_KAC_BODY,art:3,price:150,name:"garnitur"},
@@ -244,7 +255,7 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_LEFT,art:4,price:75,name:"choinka"},
 {slot:SL_LEFT,art:5,price:130,name:"gramofon"},
 {slot:SL_PIC,art:1,price:40,name:"obraz rybki"},
-{slot:SL_PIC,art:2,price:99,name:"plakat Kacpra"},
+{slot:SL_PIC,art:2,price:99,name:"Twój plakat"},
 {slot:SL_PIC,art:3,price:110,name:"okno"},
 {slot:SL_PIC,art:4,price:150,name:"akwarium"},
 {slot:SL_PIC,art:5,price:160,name:"telewizor"},
@@ -282,58 +293,58 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_MAR_BODY,art:24,price:50,name:"serduszkowa"},
 {slot:SL_MAR_BODY,art:25,price:75,name:"różowa puchówka"},
 {slot:SL_MAR_BODY,art:26,price:300,name:"biała suknia"},
-{slot:SL_MAR_HAT,art:0,price:45,name:"beret"},
-{slot:SL_MAR_HAT,art:0,price:55,name:"kocie uszy"},
-{slot:SL_MAR_HAT,art:0,price:35,name:"kokarda"},
-{slot:SL_MAR_HAT,art:0,price:70,name:"czarne róże"},
-{slot:SL_MAR_HAT,art:0,price:80,name:"wiedźma"},
-{slot:SL_MAR_HAT,art:0,price:190,name:"diadem"},
-{slot:SL_MAR_HAT,art:0,price:50,name:"nauszniki"},
-{slot:SL_MAR_HAT,art:0,price:60,name:"wianek"},
-{slot:SL_MAR_HAT,art:0,price:40,name:"mikołaj"},
-{slot:SL_MAR_HAT,art:0,price:45,name:"daszek"},
-{slot:SL_MAR_HAT,art:0,price:90,name:"słuchawki"},
-{slot:SL_MAR_EYES,art:0,price:50,name:"okulary"},
-{slot:SL_MAR_EYES,art:0,price:60,name:"ciemne"},
-{slot:SL_MAR_EYES,art:0,price:85,name:"serduszka"},
-{slot:SL_MAR_NECK,art:0,price:30,name:"szalik"},
-{slot:SL_MAR_NECK,art:0,price:35,name:"muszka"},
-{slot:SL_MAR_NECK,art:0,price:90,name:"medal"},
-{slot:SL_MAR_NECK,art:0,price:150,name:"peleryna"},
-{slot:SL_MOLE_BODY,art:0,price:50,name:"ogrodniczki"},
-{slot:SL_MOLE_BODY,art:0,price:55,name:"marynarz"},
-{slot:SL_MOLE_BODY,art:0,price:120,name:"smoking"},
-{slot:SL_MOLE_BODY,art:0,price:90,name:"pszczoła"},
-{slot:SL_MOLE_BODY,art:0,price:85,name:"biedronka"},
-{slot:SL_MOLE_BODY,art:0,price:160,name:"superkrecik"},
-{slot:SL_MOLE_BODY,art:0,price:75,name:"baletnica"},
-{slot:SL_MOLE_BODY,art:0,price:70,name:"szkielet"},
-{slot:SL_MOLE_BODY,art:0,price:220,name:"kosmonauta"},
-{slot:SL_MOLE_BODY,art:0,price:65,name:"arbuz"},
-{slot:SL_MOLE_BODY,art:0,price:60,name:"hawajska"},
-{slot:SL_MOLE_BODY,art:0,price:70,name:"puchówka"},
-{slot:SL_MOLE_BODY,art:0,price:45,name:"piżama"},
-{slot:SL_MOLE_BODY,art:0,price:140,name:"rycerz"},
-{slot:SL_MOLE_BODY,art:0,price:80,name:"barista matchy"},
-{slot:SL_MOLE_BODY,art:0,price:75,name:"kaktus"},
-{slot:SL_MOLE_HAT,art:0,price:55,name:"kocie uszy"},
-{slot:SL_MOLE_HAT,art:0,price:60,name:"żabka"},
-{slot:SL_MOLE_HAT,art:0,price:70,name:"śmigiełko"},
-{slot:SL_MOLE_HAT,art:0,price:55,name:"królik"},
-{slot:SL_MOLE_HAT,art:0,price:80,name:"sombrero"},
-{slot:SL_MOLE_HAT,art:0,price:75,name:"muchomor"},
-{slot:SL_MOLE_HAT,art:0,price:35,name:"garnek"},
-{slot:SL_MOLE_HAT,art:0,price:80,name:"wiedźma"},
-{slot:SL_MOLE_HAT,art:0,price:90,name:"wiking"},
-{slot:SL_MOLE_HAT,art:0,price:45,name:"beret"},
-{slot:SL_MOLE_HAT,art:0,price:90,name:"słuchawki"},
-{slot:SL_MOLE_HAT,art:0,price:35,name:"kokarda"},
-{slot:SL_MOLE_EYES,art:0,price:65,name:"wąsy"},
-{slot:SL_MOLE_EYES,art:0,price:80,name:"gwiazdy"},
-{slot:SL_MOLE_EYES,art:0,price:55,name:"3D"},
-{slot:SL_MOLE_EYES,art:0,price:70,name:"monokl"},
-{slot:SL_MOLE_NECK,art:0,price:90,name:"medal"},
-{slot:SL_MOLE_NECK,art:0,price:35,name:"bandana"},
+{slot:SL_MAR_HAT,art:HAT_BERET,price:45,name:"beret"},
+{slot:SL_MAR_HAT,art:HAT_EARS,price:55,name:"kocie uszy"},
+{slot:SL_MAR_HAT,art:HAT_RIBBON,price:35,name:"kokarda"},
+{slot:SL_MAR_HAT,art:HAT_ROSES,price:70,name:"czarne róże"},
+{slot:SL_MAR_HAT,art:HAT_WITCH,price:80,name:"wiedźma"},
+{slot:SL_MAR_HAT,art:HAT_TIARA,price:190,name:"diadem"},
+{slot:SL_MAR_HAT,art:HAT_MUFFS,price:50,name:"nauszniki"},
+{slot:SL_MAR_HAT,art:HAT_FLOWERS,price:60,name:"wianek"},
+{slot:SL_MAR_HAT,art:HAT_SANTA,price:40,name:"mikołaj"},
+{slot:SL_MAR_HAT,art:HAT_CAP,price:45,name:"daszek"},
+{slot:SL_MAR_HAT,art:HAT_PHONES,price:90,name:"słuchawki"},
+{slot:SL_MAR_EYES,art:EYES_GLASSES,price:50,name:"okulary"},
+{slot:SL_MAR_EYES,art:EYES_SUN,price:60,name:"ciemne"},
+{slot:SL_MAR_EYES,art:EYES_HEARTS,price:85,name:"serduszka"},
+{slot:SL_MAR_NECK,art:NECK_SCARF,price:30,name:"szalik"},
+{slot:SL_MAR_NECK,art:NECK_BOW,price:35,name:"muszka"},
+{slot:SL_MAR_NECK,art:NECK_MEDAL,price:90,name:"medal"},
+{slot:SL_MAR_NECK,art:NECK_CAPE,price:150,name:"peleryna"},
+{slot:SL_MOLE_BODY,art:MW_DUNGAREES,price:50,name:"ogrodniczki"},
+{slot:SL_MOLE_BODY,art:MW_SAILOR,price:55,name:"marynarz"},
+{slot:SL_MOLE_BODY,art:MW_TUXEDO,price:120,name:"smoking"},
+{slot:SL_MOLE_BODY,art:MW_BEE,price:90,name:"pszczoła"},
+{slot:SL_MOLE_BODY,art:MW_LADYBUG,price:85,name:"biedronka"},
+{slot:SL_MOLE_BODY,art:MW_SUPER,price:160,name:"superkrecik"},
+{slot:SL_MOLE_BODY,art:MW_TUTU,price:75,name:"baletnica"},
+{slot:SL_MOLE_BODY,art:MW_BONES,price:70,name:"szkielet"},
+{slot:SL_MOLE_BODY,art:MW_SPACE,price:220,name:"kosmonauta"},
+{slot:SL_MOLE_BODY,art:MW_MELON,price:65,name:"arbuz"},
+{slot:SL_MOLE_BODY,art:MW_HAWAII,price:60,name:"hawajska"},
+{slot:SL_MOLE_BODY,art:MW_PUFFER,price:70,name:"puchówka"},
+{slot:SL_MOLE_BODY,art:MW_PYJAMA,price:45,name:"piżama"},
+{slot:SL_MOLE_BODY,art:MW_KNIGHT,price:140,name:"rycerz"},
+{slot:SL_MOLE_BODY,art:MW_BARISTA,price:80,name:"barista matchy"},
+{slot:SL_MOLE_BODY,art:MW_CACTUS,price:75,name:"kaktus"},
+{slot:SL_MOLE_HAT,art:HAT_EARS,price:55,name:"kocie uszy"},
+{slot:SL_MOLE_HAT,art:HAT_FROG,price:60,name:"żabka"},
+{slot:SL_MOLE_HAT,art:HAT_PROP,price:70,name:"śmigiełko"},
+{slot:SL_MOLE_HAT,art:HAT_BUNNY,price:55,name:"królik"},
+{slot:SL_MOLE_HAT,art:HAT_SOMBRERO,price:80,name:"sombrero"},
+{slot:SL_MOLE_HAT,art:HAT_SHROOM,price:75,name:"muchomor"},
+{slot:SL_MOLE_HAT,art:HAT_POT,price:35,name:"garnek"},
+{slot:SL_MOLE_HAT,art:HAT_WITCH,price:80,name:"wiedźma"},
+{slot:SL_MOLE_HAT,art:HAT_VIKING,price:90,name:"wiking"},
+{slot:SL_MOLE_HAT,art:HAT_BERET,price:45,name:"beret"},
+{slot:SL_MOLE_HAT,art:HAT_PHONES,price:90,name:"słuchawki"},
+{slot:SL_MOLE_HAT,art:HAT_RIBBON,price:35,name:"kokarda"},
+{slot:SL_MOLE_EYES,art:EYES_STACHE,price:65,name:"wąsy"},
+{slot:SL_MOLE_EYES,art:EYES_STARS,price:80,name:"gwiazdy"},
+{slot:SL_MOLE_EYES,art:EYES_3D,price:55,name:"3D"},
+{slot:SL_MOLE_EYES,art:EYES_MONOCLE,price:70,name:"monokl"},
+{slot:SL_MOLE_NECK,art:NECK_MEDAL,price:90,name:"medal"},
+{slot:SL_MOLE_NECK,art:NECK_BANDANA,price:35,name:"bandana"},
 {slot:SL_KAC_HAT,art:HAT_EARS,price:55,name:"kocie uszka"},
 {slot:SL_KAC_BODY,art:7,price:120,name:"dinozaur"},
 {slot:SL_KAC_BODY,art:8,price:110,name:"krowa"},
@@ -382,20 +393,20 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_KAC_HAND,art:HOLD_SWORD,price:110,name:"miecz"},
 {slot:SL_KAC_HAND,art:HOLD_CAMERA,price:85,name:"aparat"},
 {slot:SL_KAC_HAND,art:HOLD_DUCK,price:50,name:"kaczuszka"},
-{slot:SL_MAR_HAND,art:0,price:45,name:"matcha"},
-{slot:SL_MAR_HAND,art:0,price:55,name:"matcha z truskawką"},
-{slot:SL_MAR_HAND,art:0,price:40,name:"balonik"},
-{slot:SL_MAR_HAND,art:0,price:70,name:"miś"},
-{slot:SL_MAR_HAND,art:0,price:35,name:"róża"},
-{slot:SL_MAR_HAND,art:0,price:85,name:"różdżka"},
-{slot:SL_MAR_HAND,art:0,price:85,name:"aparat"},
+{slot:SL_MAR_HAND,art:HOLD_MATCHA,price:45,name:"matcha"},
+{slot:SL_MAR_HAND,art:HOLD_BERRY,price:55,name:"matcha z truskawką"},
+{slot:SL_MAR_HAND,art:HOLD_BALLOON,price:40,name:"balonik"},
+{slot:SL_MAR_HAND,art:HOLD_TEDDY,price:70,name:"miś"},
+{slot:SL_MAR_HAND,art:HOLD_FLOWER,price:35,name:"róża"},
+{slot:SL_MAR_HAND,art:HOLD_WAND,price:85,name:"różdżka"},
+{slot:SL_MAR_HAND,art:HOLD_CAMERA,price:85,name:"aparat"},
 {slot:SL_MAR_BODY,art:27,price:75,name:"matcha"},
 {slot:SL_MAR_BODY,art:28,price:110,name:"pszczółka"},
 {slot:SL_MAR_BODY,art:29,price:90,name:"krówka"},
-{slot:SL_MAR_HAT,art:0,price:60,name:"żabka"},
-{slot:SL_MAR_HAT,art:0,price:55,name:"królik"},
-{slot:SL_MAR_HAT,art:0,price:75,name:"muchomor"},
-{slot:SL_MAR_EYES,art:0,price:80,name:"gwiazdy"},
+{slot:SL_MAR_HAT,art:HAT_FROG,price:60,name:"żabka"},
+{slot:SL_MAR_HAT,art:HAT_BUNNY,price:55,name:"królik"},
+{slot:SL_MAR_HAT,art:HAT_SHROOM,price:75,name:"muchomor"},
+{slot:SL_MAR_EYES,art:EYES_STARS,price:80,name:"gwiazdy"},
 {slot:SL_PIC,art:6,price:130,name:"półka z perfumami"},
 {slot:SL_MAR_BODY,art:30,price:95,name:"beżowy komplet"},
 {slot:SL_MAR_BODY,art:31,price:65,name:"clean girl"},
@@ -430,24 +441,27 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_MAR_BODY,art:60,price:300,name:"toga sędziowska"},
 {slot:SL_MAR_BODY,art:61,price:110,name:"mała czarna"},
 {slot:SL_MAR_BODY,art:62,price:85,name:"na praktyki"},
-{slot:SL_MAR_HAT,art:0,price:40,name:"wielka kokarda"},
-{slot:SL_MAR_HAT,art:0,price:30,name:"czepek i okularki"},
-{slot:SL_MAR_HAT,art:0,price:75,name:"czapka i gogle"},
-{slot:SL_MAR_HAT,art:0,price:120,name:"dyplomowana"},
-{slot:SL_MAR_HAT,art:0,price:40,name:"zimowa czapka"},
-{slot:SL_MAR_HAND,art:0,price:40,name:"mrożona kawa"},
-{slot:SL_MAR_HAND,art:0,price:95,name:"torebka"},
-{slot:SL_MAR_HAND,art:0,price:60,name:"kodeks cywilny"},
-{slot:SL_MAR_HAND,art:0,price:90,name:"waga Temidy"},
-{slot:SL_MAR_HAND,art:0,price:45,name:"koło do pływania"},
+{slot:SL_MAR_HAT,art:HAT_BOW,price:40,name:"wielka kokarda"},
+{slot:SL_MAR_HAT,art:HAT_SWIM,price:30,name:"czepek i okularki"},
+{slot:SL_MAR_HAT,art:HAT_SKI,price:75,name:"czapka i gogle"},
+{slot:SL_MAR_HAT,art:HAT_GRAD,price:120,name:"dyplomowana"},
+{slot:SL_MAR_HAT,art:HAT_WINTER,price:40,name:"zimowa czapka"},
+{slot:SL_MAR_HAND,art:HOLD_ICED,price:40,name:"mrożona kawa"},
+{slot:SL_MAR_HAND,art:HOLD_BAG,price:95,name:"torebka"},
+{slot:SL_MAR_HAND,art:HOLD_CODE,price:60,name:"kodeks cywilny"},
+{slot:SL_MAR_HAND,art:HOLD_SCALES,price:90,name:"waga Temidy"},
+{slot:SL_MAR_HAND,art:HOLD_RING,price:45,name:"koło do pływania"},
 {slot:SL_KAC_BODY,art:26,price:55,name:"na basen"},
 {slot:SL_KAC_BODY,art:27,price:90,name:"na szlak"},
 {slot:SL_KAC_HAT,art:HAT_SKI,price:75,name:"czapka i gogle"},
 {slot:SL_KAC_HAT,art:HAT_SWIM,price:30,name:"czepek i okularki"}];
-const KACPER_OUTFITS=[{pattern:KP_BELLY,hood:KH_DINO,back:KB_TAIL,top:0x4D49,trim:0xCF0F,pants:0x4D49,shoes:0x33A6},{pattern:KP_SPOTS,hood:KH_COW,back:KB_TAIL,top:0xFFFF,trim:0x2104,pants:0xFFFF,shoes:0x4208},{pattern:KP_BELLY,hood:KH_SHARK,back:KB_NONE,top:0x5C76,trim:0xFFFF,pants:0x5C76,shoes:0x4371},{pattern:KP_STRIPES,hood:KH_BEE,back:KB_WINGS,top:0xFE40,trim:0x2104,pants:0x2104,shoes:0x2104},{pattern:KP_PRICKLES,hood:KH_CACTUS,back:KB_NONE,top:0x3D0A,trim:0xCFF3,pants:0x3D0A,shoes:0xC3A6},{pattern:KP_NONE,hood:KH_BANANA,back:KB_NONE,top:0xFF08,trim:0xD5E4,pants:0xFF08,shoes:0x8A64},{pattern:KP_BELLY,hood:KH_FROG,back:KB_NONE,top:0x6E69,trim:0xDFF2,pants:0x6E69,shoes:0x4D05},{pattern:KP_PAWS,hood:KH_CAT,back:KB_TAIL,top:0x4208,trim:0xFDB6,pants:0x4208,shoes:0x2104},{pattern:KP_SEEDS,hood:KH_NONE,back:KB_NONE,top:0xE8E8,trim:0x2104,pants:0x3D08,shoes:0xFFFF},{pattern:KP_EMBLEM,hood:KH_NONE,back:KB_CAPE,top:0x1A97,trim:0xF800,pants:0x1A97,shoes:0xF800},{pattern:KP_STARS,hood:KH_NONE,back:KB_CAPE,top:0x4013,trim:0xFEA0,pants:0x4013,shoes:0x2104},{pattern:KP_VEST,hood:KH_NONE,back:KB_CAPE,top:0xFFFF,trim:0x9003,pants:0x2104,shoes:0x2104},{pattern:KP_PLATE,hood:KH_NONE,back:KB_NONE,top:0xBDF7,trim:0x7BEF,pants:0x9CF3,shoes:0x7BEF},{pattern:KP_BONES,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xFFFF,pants:0x2104,shoes:0xFFFF},{pattern:KP_STRIPES,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x1A92,pants:0x3186,shoes:0x5A27},{pattern:KP_PLAID,hood:KH_NONE,back:KB_NONE,top:0xB945,trim:0x2104,pants:0x3A6E,shoes:0xC3A6},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xC618,pants:0x3A6E,shoes:0x2104},{pattern:KP_CUP,hood:KH_NONE,back:KB_NONE,top:0xA5EF,trim:0x6C89,pants:0xEF5C,shoes:0xFFFF},{pattern:KP_APRON,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x3B2B,pants:0x3186,shoes:0x2104},{pattern:KP_SWIM,hood:KH_NONE,back:KB_NONE,top:0x5E9B,trim:0xFFFF,pants:0xFB20,shoes:0x1A92},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0xFB20,trim:0x2104,pants:0x4A49,shoes:0x8A64}];
-const KACPER_WEIRD_FIRST=7;
+const BOY_OUTFITS=[{pattern:KP_BELLY,hood:KH_DINO,back:KB_TAIL,top:0x4D49,trim:0xCF0F,pants:0x4D49,shoes:0x33A6},{pattern:KP_SPOTS,hood:KH_COW,back:KB_TAIL,top:0xFFFF,trim:0x2104,pants:0xFFFF,shoes:0x4208},{pattern:KP_BELLY,hood:KH_SHARK,back:KB_NONE,top:0x5C76,trim:0xFFFF,pants:0x5C76,shoes:0x4371},{pattern:KP_STRIPES,hood:KH_BEE,back:KB_WINGS,top:0xFE40,trim:0x2104,pants:0x2104,shoes:0x2104},{pattern:KP_PRICKLES,hood:KH_CACTUS,back:KB_NONE,top:0x3D0A,trim:0xCFF3,pants:0x3D0A,shoes:0xC3A6},{pattern:KP_NONE,hood:KH_BANANA,back:KB_NONE,top:0xFF08,trim:0xD5E4,pants:0xFF08,shoes:0x8A64},{pattern:KP_BELLY,hood:KH_FROG,back:KB_NONE,top:0x6E69,trim:0xDFF2,pants:0x6E69,shoes:0x4D05},{pattern:KP_PAWS,hood:KH_CAT,back:KB_TAIL,top:0x4208,trim:0xFDB6,pants:0x4208,shoes:0x2104},{pattern:KP_SEEDS,hood:KH_NONE,back:KB_NONE,top:0xE8E8,trim:0x2104,pants:0x3D08,shoes:0xFFFF},{pattern:KP_EMBLEM,hood:KH_NONE,back:KB_CAPE,top:0x1A97,trim:0xF800,pants:0x1A97,shoes:0xF800},{pattern:KP_STARS,hood:KH_NONE,back:KB_CAPE,top:0x4013,trim:0xFEA0,pants:0x4013,shoes:0x2104},{pattern:KP_VEST,hood:KH_NONE,back:KB_CAPE,top:0xFFFF,trim:0x9003,pants:0x2104,shoes:0x2104},{pattern:KP_PLATE,hood:KH_NONE,back:KB_NONE,top:0xBDF7,trim:0x7BEF,pants:0x9CF3,shoes:0x7BEF},{pattern:KP_BONES,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xFFFF,pants:0x2104,shoes:0xFFFF},{pattern:KP_STRIPES,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x1A92,pants:0x3186,shoes:0x5A27},{pattern:KP_PLAID,hood:KH_NONE,back:KB_NONE,top:0xB945,trim:0x2104,pants:0x3A6E,shoes:0xC3A6},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xC618,pants:0x3A6E,shoes:0x2104},{pattern:KP_CUP,hood:KH_NONE,back:KB_NONE,top:0xA5EF,trim:0x6C89,pants:0xEF5C,shoes:0xFFFF},{pattern:KP_APRON,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x3B2B,pants:0x3186,shoes:0x2104},{pattern:KP_SWIM,hood:KH_NONE,back:KB_NONE,top:0x5E9B,trim:0xFFFF,pants:0xFB20,shoes:0x1A92},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0xFB20,trim:0x2104,pants:0x4A49,shoes:0x8A64}];
+const BOY_WEIRD_FIRST=7;
 const WEAR_SPOTS=[ [ -17, 62 ], [ 15, 57 ], [ -3, 48 ], [ -19, 41 ], [ 18, 38 ], [ 4, 34 ], [ 5, 65 ], [ -10, 55 ], [ 10, 46 ] ];
-let kacperClipOn=false;const kacperClip=[0,0,0,0];let sideCatDir=1;const lookLevel=1;
+const GIRL_OUTFITS=[{cut:CUT_SWEATER,pattern:PAT_RIBS,extra:EX_PEARLS | EX_GOLF,top:0xC593,trim:0xA48F,pants:0x3A6E,shoe:0xFFFF},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR,top:0xF75A,trim:0xD655,pants:0x3186,shoe:0x7AA7},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT | EX_GOLF,top:0x2104,trim:0x4209,pants:0x2967,shoe:0x2104},{cut:CUT_DRESS,pattern:PAT_NONE,extra:EX_PENDANT,top:0xC8E6,trim:0x9085,pants:0,shoe:0xC8E6},{cut:CUT_SWEATER,pattern:PAT_HEARTS,extra:0,top:0xFDF9,trim:0xF475,pants:0xFDF9,shoe:0xFF9E},{cut:CUT_DRESS,pattern:PAT_FLOWERS,extra:0,top:0xFF0D,trim:0xF5C7,pants:0,shoe:0xFFFF},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_FUR | EX_TIGHTS,top:0xC8A4,trim:0xFFFF,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_LACE,extra:EX_CHOKER | EX_LACING,top:0x1883,trim:0x800A,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_NONE,extra:EX_CAPE | EX_CHOKER | EX_LACING,top:0x2104,trim:0xB003,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_PLAID,extra:EX_CHOKER | EX_TIGHTS,top:0x2104,trim:0x7013,pants:0x4010,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_BUTTONS,extra:EX_CHOKER | EX_TIGHTS,top:0x2125,trim:0xC618,pants:0x2104,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BONES,extra:0,top:0x2104,trim:0xFFFF,pants:0x2104,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_LACE,extra:EX_BAT | EX_CHOKER | EX_TIGHTS,top:0x2908,trim:0x9815,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_LACE,extra:EX_PENDANT | EX_LACING,top:0x7007,trim:0xFE36,pants:0,shoe:0x4004},{cut:CUT_LONG_DRESS,pattern:PAT_STARS,extra:EX_CHOKER | EX_TIGHTS,top:0x380D,trim:0xFEA0,pants:0,shoe:0x2104},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_COLLAR | EX_TIGHTS,top:0x2104,trim:0xFFFF,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_LACING | EX_CHOKER | EX_TIGHTS,top:0xFFFF,trim:0x2104,pants:0x2104,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PEARLS,top:0xFD79,trim:0xFFFF,pants:0,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_STRIPES,extra:EX_STRAPS,top:0xFFFF,trim:0xE8E4,pants:0x3B72,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_NONE,extra:EX_CROSSBAG,top:0xFC97,trim:0xD9F0,pants:0x3A6E,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_STARS,extra:EX_PENDANT,top:0x9E7F,trim:0xFFFF,pants:0,shoe:0xFFFF},{cut:CUT_SKIRT,pattern:PAT_STRIPES,extra:EX_COLLAR,top:0xFFFF,trim:0x1A92,pants:0x1A92,shoe:0xC8E6},{cut:CUT_SKIRT,pattern:PAT_PLAID,extra:EX_GOLF | EX_TIGHTS,top:0xF6F4,trim:0x8A22,pants:0xC3A6,shoe:0x7AA7},{cut:CUT_COAT,pattern:PAT_BUTTONS,extra:EX_PEARLS | EX_TIGHTS,top:0xD5F1,trim:0x7AA7,pants:0x3186,shoe:0x7AA7},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PENDANT,top:0x10AB,trim:0xFEE8,pants:0,shoe:0xFEA0},{cut:CUT_DRESS,pattern:PAT_FLOWERS,extra:EX_FAIRY,top:0x7EED,trim:0xFB56,pants:0,shoe:0x3D28},{cut:CUT_SWEATER,pattern:PAT_NONE,extra:EX_HELMET,top:0xEF7D,trim:0x3C9F,pants:0xEF7D,shoe:0xB5D7},{cut:CUT_SWEATER,pattern:PAT_STRIPES,extra:EX_FUR,top:0xE4E7,trim:0xB363,pants:0xE4E7,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BUTTONS,extra:0,top:0x4C5A,trim:0xDE8B,pants:0x4C5A,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_STRIPES,extra:EX_PEARLS,top:0xFFFF,trim:0xF810,pants:0,shoe:0xF810},{cut:CUT_TOP,pattern:PAT_HEARTS,extra:EX_CROSSBAG,top:0xFFFF,trim:0xF800,pants:0x3A6E,shoe:0xF800},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR,top:0xFBB4,trim:0xE2CF,pants:0x3186,shoe:0xFFFF},{cut:CUT_GOWN,pattern:PAT_FLOWERS,extra:EX_PEARLS,top:0xFFFF,trim:0xF6D7,pants:0,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_HEARTS,extra:EX_FUR | EX_PENDANT,top:0xA5EF,trim:0xEFFA,pants:0xEF5C,shoe:0x6C89},{cut:CUT_DRESS,pattern:PAT_STRIPES,extra:EX_FAIRY | EX_TIGHTS,top:0xFE40,trim:0x2104,pants:0,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_COW,extra:EX_FUR,top:0xFFFF,trim:0xFDB6,pants:0xFFFF,shoe:0x4208},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:EX_PENDANT,top:0xE6D8,trim:0xCDD4,pants:0xE6D8,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xFFFF,trim:0xEF5C,pants:0xD634,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0xD634,trim:0xFFFF,pants:0x6496,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_VEST,extra:0,top:0xF75A,trim:0xB5B6,pants:0x2104,shoe:0xB3E9},{cut:CUT_DRESS,pattern:PAT_BOWS,extra:EX_PEARLS,top:0xFE79,trim:0xF810,pants:0,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xAE53,trim:0x8D6F,pants:0xAE53,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:0,top:0xFD99,trim:0xF492,pants:0xFD99,shoe:0xB3E9},{cut:CUT_SKIRT,pattern:PAT_BLAZER,extra:EX_PEARLS,top:0xCD9C,trim:0xFFFF,pants:0xFFFF,shoe:0xFFFF},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_PENDANT,top:0xF6F4,trim:0xE5CF,pants:0,shoe:0xE5CF},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_COLLAR,top:0xFFFF,trim:0x2C86,pants:0xFFFF,shoe:0xFFFF},{cut:CUT_SKIRT,pattern:PAT_HEARTS,extra:EX_CHOKER,top:0xFBB4,trim:0xFFFF,pants:0x7D9B,shoe:0xFFFF},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PENDANT,top:0x0B49,trim:0x3D4F,pants:0,shoe:0xFEA0},{cut:CUT_SWEATER,pattern:PAT_BUTTONS,extra:EX_FUR | EX_CROSSBAG,top:0x9C0C,trim:0xF75A,pants:0x2104,shoe:0xB3E9},{cut:CUT_SWIM,pattern:PAT_NONE,extra:0,top:0x1A92,trim:0xFFFF,pants:0x1A92,shoe:0xF810},{cut:CUT_SWIM,pattern:PAT_STRIPES,extra:0,top:0xFFFF,trim:0xE8E4,pants:0xE8E4,shoe:0xFFFF},{cut:CUT_SWIM,pattern:PAT_FLOWERS,extra:0,top:0x5E9B,trim:0xFFE0,pants:0x3D17,shoe:0xFFE0},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:0,top:0x2146,trim:0x05B6,pants:0x2146,shoe:0x05B6},{cut:CUT_LONG_DRESS,pattern:PAT_FLOWERS,extra:0,top:0xFBEC,trim:0xFFE0,pants:0,shoe:0xD5F1},{cut:CUT_COAT,pattern:PAT_BLAZER,extra:0,top:0xEF9F,trim:0xBDF7,pants:0xEF9F,shoe:0xFDB6},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:EX_PACK,top:0x2D53,trim:0xFD20,pants:0x4A49,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_PACK | EX_FUR,top:0xD0E4,trim:0xA0A3,pants:0x2945,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NORDIC,extra:EX_FUR,top:0xFFFF,trim:0xF9B4,pants:0xFD99,shoe:0xEF7D},{cut:CUT_SWEATER,pattern:PAT_NORDIC,extra:EX_PACK,top:0x1A6E,trim:0xFFFF,pants:0x5ACB,shoe:0x8A64},{cut:CUT_SKIRT,pattern:PAT_FLOWERS,extra:EX_LACING,top:0xFFFF,trim:0xF9A6,pants:0xC8A4,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR | EX_PACK,top:0xCDF9,trim:0xAC56,pants:0xFFFF,shoe:0xEF7D},{cut:CUT_SKIRT,pattern:PAT_BLAZER,extra:EX_PEARLS | EX_TIGHTS,top:0x19CC,trim:0xFFFF,pants:0x19CC,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0x2125,trim:0xFFFF,pants:0x2125,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PEARLS,top:0xD5F1,trim:0xFFFF,pants:0xD5F1,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0x9025,trim:0xFFFF,pants:0x9025,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_NONE,extra:EX_JABOT | EX_TIGHTS,top:0x2104,trim:0x2C86,pants:0x2104,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_NONE,extra:EX_JABOT | EX_TIGHTS,top:0x2104,trim:0x7013,pants:0x2104,shoe:0x2104},{cut:CUT_DRESS,pattern:PAT_NONE,extra:EX_PEARLS | EX_TIGHTS,top:0x2104,trim:0x4208,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_COLLAR | EX_TIGHTS,top:0xBE9F,trim:0xFFFF,pants:0x2104,shoe:0x2104}];
+const GIRL_SHOP_FIRST=6,SKATE_THINGS=16,NECK_NONE_=0;
+const SKATE_STEPS=[ 40, 90, 160, 260 ];
+let boyClipOn=false;const boyClip=[0,0,0,0];let sideCatDir=1;const lookLevel=1;
 function fishFits(f, when) {
   let part = f.when & 15;
   if (part != 0 && (part & when) == 0) return false;
@@ -1203,7 +1217,7 @@ function drawEyesArt(art, x, y, dx, r) {
   if (art != EYES_MONOCLE) g.fillRect(Math.trunc(x - dx + r) - 1, y - 2, Math.max(2, Math.trunc(dx * 2 - r * 2) + 2), Math.max(1, Math.trunc(r * 0.25)), art == EYES_HEARTS ? 0xC800 : (art == EYES_STARS ? 0xFEA0 : (art == EYES_3D ? 0xFFFF : 0x2104)));
 }
 
-function drawKacper(x, foot, k, o) {
+function drawBoy(x, foot, k, o) {
   
   let rgb = (r, gr, b) => { return (((r >> 3) << 11) | ((gr >> 2) << 5) | (b >> 3)); };
   let SKIN = rgb(255, 214, 188), SHADE = rgb(240, 184, 156), HAIR = rgb(92, 60, 40), DARK = rgb(66, 42, 28), LIGHT = rgb(142, 96, 62);
@@ -1225,16 +1239,16 @@ function drawKacper(x, foot, k, o) {
     case 16: top = 0xFBB4; trim = 0xE2CF; break;
     default: break;
   }
-  const odd = outfit >= 10 + KACPER_WEIRD_FIRST ? KACPER_OUTFITS[outfit - 10 - KACPER_WEIRD_FIRST] : null;
+  let odd = outfit >= 10 + BOY_WEIRD_FIRST ? BOY_OUTFITS[outfit - 10 - BOY_WEIRD_FIRST] : null;
   if (odd) { top = odd.top; trim = odd.trim; pants = odd.pants; shoes = odd.shoes; }
 
-  if (kacperClipOn) g.setClipRect(kacperClip[0], kacperClip[1], kacperClip[2], kacperClip[3]);
+  if (boyClipOn) g.setClipRect(boyClip[0], boyClip[1], boyClip[2], boyClip[3]);
   let X = (v) => { return x + v * k; };
   let Y = (v) => { return foot - v * k; };
   let N = (v) => { return Math.max(1, Math.round(v * k)); };
   let E = (a, b, rx, ry, c) => { g.fillEllipse(Math.round(X(a)), Math.round(Y(b)), N(rx), N(ry), c); };
   let L = (a, b, c, d, r, color) => {
-    if (!kacperClipOn) { g.drawWideLine(X(a), Y(b), X(c), Y(d), Math.max(0.6, r * k), color); return; }
+    if (!boyClipOn) { g.drawWideLine(X(a), Y(b), X(c), Y(d), Math.max(0.6, r * k), color); return; }
     // Szeroka linia zdejmuje przyciecie, dlatego w oknie auta i na portrecie sklada sie z kropek
     let len = Math.sqrt((c - a) * (c - a) + (d - b) * (d - b)) * k;
     let steps = Math.max(1, Math.trunc(len / Math.max(1.0, r * k)));
@@ -1520,7 +1534,7 @@ function drawKacper(x, foot, k, o) {
     if (o.mood != 4) drawEyesArt(wornArt(SL_KAC_EYES), X(hx), Y(102), 10 * k, 8 * k);
     if (hat != HAT_NONE) drawHatArt(hat, X(hx), Y(hat == HAT_PHONES ? 118 : 129), 30 * k);
   }
-  if (kacperClipOn) g.clearClipRect();
+  if (boyClipOn) g.clearClipRect();
 }
 
 function drawSideCat(x, y, k, step, walking) {
@@ -1642,7 +1656,6 @@ function drawMatchaCup(x, y, k, berry) {
 }
 
 const fishFightRod = () => fishRodLevel();
-function drawHeldArt() {}
 
 function rollFishWeight(id, power) { const f = FISH_KINDS[id]; return Math.trunc(f.lo + (f.hi - f.lo) * Math.pow(randInt(10000) / 10000, 2.6 - power * 0.8)); }
 
@@ -1691,13 +1704,1224 @@ function mixColor(a, b, f) { f = Math.max(0, Math.min(1, f)); const m = (s, k) =
 
 function catTailColor(i) { return i % 2 ? CAT_CREAM : CAT_ORANGE; }
 
+function drawGirl(x, foot, k, o) {
+  
+  let rgb = (r, gr, b) => { return (((r >> 3) << 11) | ((gr >> 2) << 5) | (b >> 3)); };
+  let SKIN = rgb(255, 220, 198), SHADE = rgb(244, 188, 164), HAIR = rgb(236, 200, 132), DARK = rgb(200, 156, 92), LIGHT = rgb(255, 232, 176);
+  let ROOT = rgb(168, 126, 78), INK = rgb(74, 50, 44), LIP = rgb(214, 72, 96), GLOSS = rgb(250, 150, 164), MOUTH = rgb(150, 40, 60);
+  let BLUSH = rgb(255, 178, 176), PEARL = rgb(252, 248, 240), SILVER = 0xD69A;
+  let shopBody = o.plain ? 0 : wornArt(SL_MAR_BODY);
+  let f = GIRL_OUTFITS[shopBody > 0 ? GIRL_SHOP_FIRST + shopBody : o.outfit];
+  let top = f.top, trim = f.trim;
+  let cut = f.cut, ex = f.extra;
+  let dress = (cut == CUT_DRESS || cut == CUT_LONG_DRESS), skirt = (cut == CUT_SKIRT), gown = (cut == CUT_GOWN), coat = (cut == CUT_COAT);
+  let swim = (cut == CUT_SWIM), bare = (cut == CUT_TOP || cut == CUT_DRESS || swim), flared = dress || skirt || gown;
+  let hat = o.plain ? HAT_NONE : wornArt(SL_MAR_HAT), neck = o.plain ? NECK_NONE : wornArt(SL_MAR_NECK);
+
+  if (boyClipOn) g.setClipRect(boyClip[0], boyClip[1], boyClip[2], boyClip[3]);
+  let X = (v) => { return x + v * k; };
+  let Y = (v) => { return foot - v * k; };
+  let N = (v) => { return Math.max(1, Math.round(v * k)); };
+  let E = (a, b, rx, ry, c) => { g.fillEllipse(Math.round(X(a)), Math.round(Y(b)), N(rx), N(ry), c); };
+  let L = (a, b, c, d, r, color) => {
+    if (!boyClipOn) { g.drawWideLine(X(a), Y(b), X(c), Y(d), Math.max(0.6, r * k), color); return; }
+    let len = Math.sqrt((c - a) * (c - a) + (d - b) * (d - b)) * k;
+    let steps = Math.max(1, Math.trunc(len / Math.max(1.0, r * k)));
+    for (let i = 0; i <= steps; i++) g.fillCircle(Math.round(X(a + (c - a) * i / steps)), Math.round(Y(b + (d - b) * i / steps)), Math.trunc(r * k), color);
+  };
+  let T = (a, b, c, d, e, h, color) => {
+    g.fillTriangle(Math.round(X(a)), Math.round(Y(b)), Math.round(X(c)), Math.round(Y(d)), Math.round(X(e)), Math.round(Y(h)), color);
+  };
+  let R = (a, b, w, h, r, c) => { g.fillRoundRect(Math.round(X(a)), Math.round(Y(b)), N(w), N(h), N(r), c); };
+  let sway = animWave(3.4, 1.6), hx = o.tilt * 6;
+
+  // Skrzydla i peleryna za plecami
+  if ((ex & EX_CAPE) || neck == NECK_CAPE) {
+    let c = (neck == NECK_CAPE) ? 0xE000 : trim;
+    T(-12, 74, 12, 74, -36 + sway, 12, c);
+    T(12, 74, -36 + sway, 12, 36 + sway, 12, c);
+  }
+  if (ex & EX_BAT) {
+    for (let s = -1; s <= 1; s += 2) {
+      let up = Math.sin(animSeconds() * 5) * 4;
+      T(s * 14, 66, s * 56, 88 + up, s * 40, 50, 0x3009);
+      T(s * 14, 66, s * 40, 50, s * 22, 42, 0x3009);
+      T(s * 40, 74, s * 56, 88 + up, s * 53, 46 + up, 0x3009);
+      L(s * 14, 66, s * 56, 88 + up, 1.2, trim);
+      L(s * 28, 72, s * 40, 50, 0.8, trim);
+    }
+  }
+  if (ex & EX_FAIRY) {
+    for (let s = -1; s <= 1; s += 2) {
+      let up = Math.sin(animSeconds() * 9) * 3;
+      E(s * 34, 74 + up, 19, 15, 0xBF7F);
+      E(s * 34, 74 + up, 14, 10, 0xDFDF);
+      E(s * 30, 49 - up * 0.5, 14, 11, 0xBF7F);
+      E(s * 30, 49 - up * 0.5, 9, 7, 0xDFDF);
+    }
+  }
+
+  if (ex & EX_PACK) {
+    R(-27, 76, 54, 44, 11, 0x9CA5);
+    R(-23, 84, 46, 13, 6, 0xD5F1);
+  }
+
+  // Dlugie rozpuszczone wlosy
+  for (let s = -1; s <= 1; s += 2) {
+    L(s * 20 + hx, 118, s * 24 + hx * 0.5, 88, 11.5, DARK);
+    L(s * 24 + hx * 0.5, 88, s * 23 + sway * 0.8, 62, 10, DARK);
+    T(s * 33 + sway * 0.8, 63, s * 13 + sway * 0.8, 63, s * 24 + sway * 1.4, 40, DARK);
+    T(s * 31 + sway * 0.8, 66, s * 13 + sway * 0.8, 66, s * 17 + sway * 1.2, 42, HAIR);
+  }
+
+  // Nogi i buty
+  if (gown) {
+    for (let s = -1; s <= 1; s += 2) E(s * 9, 3, 9, 4, f.shoe);
+  } else {
+    if (flared) for (let s = -1; s <= 1; s += 2) R(s * 8 - 4.5, 34, 9, 30, 3, (ex & EX_TIGHTS) ? 0x2945 : SKIN);
+    else {
+      R(-16, 34, 14, 30, 5, swim ? SKIN : f.pants);
+      R(2, 34, 14, 30, 5, swim ? SKIN : f.pants);
+      if (swim) { R(-17, 36, 16, 18, 4, f.pants); R(1, 36, 16, 18, 4, f.pants); }
+    }
+    for (let s = -1; s <= 1; s += 2) E(s * 10, 4, 10.5, 5.5, f.shoe);
+    if (f.shoe == TFT_WHITE) for (let s = -1; s <= 1; s += 2) L(s * 10 - 8, 1, s * 10 + 8, 1, 1.1, 0xCE79);
+  }
+
+  // Stroj
+  if (flared) {
+    let low = skirt ? f.pants : top;
+    let hem = gown ? 8 : 24, wide = gown ? 34 : 29;
+    T(-10, 60, -wide, hem, wide, hem, low);
+    T(-10, 60, 10, 60, wide, hem, low);
+    for (let i = -2; i <= 2; i++) E(i * wide * 0.41, hem + 1, wide * 0.24, 5, low);
+    if (f.pattern == PAT_PLAID) {
+      for (let i = -2; i <= 2; i++) L(i * 5, 46, i * 11, hem - 1, 0.9, i % 2 ? trim : 0xEF7D);
+      for (let i = 0; i < 2; i++) L(-15 - i * 6, 40 - i * 9, 15 + i * 6, 40 - i * 9, 0.9, trim);
+    }
+    for (let i = -2; i <= 2; i++) L(i * wide * 0.41 - 5, hem - 3 + 0.5 * Math.abs(i), i * wide * 0.41 + 5, hem - 3 + 0.5 * Math.abs(i), f.pattern == PAT_LACE ? 1.7 : 1, trim);
+    if (f.pattern == PAT_LACE) for (let i = 0; i < 7; i++) E(-wide * 0.86 + i * wide * 0.287, hem + 1, 2.2, 2.2, i % 2 ? trim : top);
+    if (gown) for (let s = -1; s <= 1; s += 2) L(s * 6, 45, s * 16, hem + 6, 0.8, trim);
+    R(-18, 71, 36, 30, 10, top);
+    R(-17, 48, 34, 5, 2, trim);
+    if (cut == CUT_DRESS || gown) T(-9, 73, 9, 73, 0, 63, SKIN);
+  } else if (cut == CUT_PUFFER) {
+    R(-28, 72, 56, 44, 17, top);
+    for (let i = 0; i < 3; i++) L(-25, 59 - i * 10, 25, 59 - i * 10, 0.9, trim);
+    L(0, 70, 0, 29, 1.1, trim);
+  } else if (coat) {
+    R(-23, 72, 46, 58, 11, top);
+    T(-22, 44, 22, 44, -28, 15, top);
+    T(22, 44, -28, 15, 28, 15, top);
+    L(0, 70, 0, 16, 0.8, mixColor(top, TFT_BLACK, 0.3));
+    R(-23, 47, 46, 5, 2, mixColor(top, TFT_BLACK, 0.35));
+    for (let s = -1; s <= 1; s += 2) T(s * 3, 72, s * 15, 72, s * 4, 57, mixColor(top, TFT_BLACK, 0.2));
+  } else {
+    let slim = (cut == CUT_TOP || swim);
+    R(slim ? -20 : -25, 72, slim ? 40 : 50, slim ? 42 : 45, slim ? 12 : 15, top);
+    R(slim ? -20 : -23, slim ? 38 : 33, slim ? 40 : 46, slim ? 4 : 6, slim ? 1 : 3, trim);
+  }
+
+  // Wzory
+  let half = flared ? 14 : (cut == CUT_TOP || swim ? 15 : 19), low = flared ? 53 : 40;
+  switch (f.pattern) {
+    case PAT_RIBS: for (let i = 0; i < 5; i++) L(-14 + i * 7, 58, -14 + i * 7, 38, 0.7, trim); break;
+    case PAT_HEARTS: for (let i = 0; i < 4; i++) drawMiniHeart(X(-12 + i * 8), Y(i % 2 ? 44 : 56), Math.max(2, N(3.4)), cut == CUT_TOP ? trim : LIP); break;
+    case PAT_FLOWERS:
+      for (let i = 0; i < 9; i++) {
+        let a = (i * 17) % 42 - 21.0, b = 30 + (i * 11) % 34;
+        if (b > 48) a *= 0.7;
+        E(a, b, 2.4, 2.4, top == TFT_WHITE ? 0xFDB6 : TFT_WHITE);
+        E(a, b, 1.1, 1.1, trim);
+      }
+      break;
+    case PAT_ZIP:
+      L(0, 70, 0, 50, 1.1, trim);
+      L(-14, 40, -8, 37, 0.9, trim);
+      L(14, 40, 8, 37, 0.9, trim);
+      break;
+    case PAT_BLAZER: { // klapy i bluzka pod spodem
+      let w = flared ? 9 : 11;
+      let dark = mixColor(top, TFT_BLACK, 0.22);
+      T(-w, 73, w, 73, 0, 47, trim);
+      T(-w - 3, 73, -w + 5, 73, 0, 45, dark);
+      T(w + 3, 73, w - 5, 73, 0, 45, dark);
+      E(0, 43, 1.7, 1.7, dark);
+      break;
+    }
+    case PAT_VEST:
+      for (let i = 0; i < 3; i++) L(-20, 61 - i * 9, 20, 61 - i * 9, 0.8, mixColor(top, TFT_BLACK, 0.18));
+      L(0, 70, 0, 32, 1, trim);
+      break;
+    case PAT_NORDIC:
+      for (let i = 0; i < 7; i++) {
+        T(-19 + i * 6.3 - 3, 55, -19 + i * 6.3 + 3, 55, -19 + i * 6.3, 61, trim);
+        E(-19 + i * 6.3, 50, 1.3, 1.3, trim);
+      }
+      L(-20, 65, 20, 65, 0.9, trim);
+      L(-20, 46, 20, 46, 0.9, trim);
+      break;
+    case PAT_BOWS:
+      for (let i = 0; i < 5; i++) {
+        const AT = [ [ 0, 58 ], [ -9, 40 ], [ 9, 40 ], [ -17, 30 ], [ 17, 30 ] ];
+        let a = AT[i][0], b = AT[i][1];
+        T(a, b, a - 5, b + 3, a - 5, b - 3, trim);
+        T(a, b, a + 5, b + 3, a + 5, b - 3, trim);
+        E(a, b, 1.4, 1.4, trim);
+      }
+      break;
+    case PAT_COW: for (let i = 0; i < 6; i++) E(WEAR_SPOTS[i][0] * 0.8, WEAR_SPOTS[i][1], 5 - i % 2, 4, 0x2104); break;
+    case PAT_STRIPES: for (let b = 66; b > low; b -= 7) L(-half, b, half, b, 1.2, trim); break;
+    case PAT_STARS:
+      for (let i = 0; i < 10; i++) {
+        let b = (gown ? 14 : 28) + (i * 13) % (gown ? 50 : 38), a = ((i * 19) % 40 - 20.0) * (b > 48 ? 0.6 : 0.95);
+        drawTwinkle(X(a), Y(b), Math.max(1, N(1.4 + animLoop(1.7, i * 0.1) * 2)), trim);
+      }
+      break;
+    case PAT_BONES:
+      L(0, 63, 0, 40, 1.4, trim);
+      for (let i = 0; i < 4; i++) for (let s = -1; s <= 1; s += 2) {
+        L(0, 61 - i * 5.5, s * (11 - i), 59.5 - i * 5.5, 1.2, trim);
+        L(s * (11 - i), 59.5 - i * 5.5, s * (12.5 - i), 57 - i * 5.5, 1.1, trim);
+      }
+      for (let s = -1; s <= 1; s += 2) L(s * 9, 30, s * 9, 12, 1.3, trim);
+      break;
+    case PAT_BUTTONS: for (let i = 0; i < 4; i++) { E(-4, 60 - i * 9, 1.8, 1.8, trim); if (coat) E(5, 60 - i * 9, 1.8, 1.8, trim); } break;
+    default: break;
+  }
+  if (ex & EX_LACING) {
+    let c = (trim == 0x2104) ? TFT_BLACK : trim;
+    if (skirt) R(-11, 63, 22, 17, 3, trim);
+    if (skirt) c = TFT_WHITE;
+    for (let i = 0; i < 3; i++) {
+      L(-5, 61 - i * 4.5, 5, 57.5 - i * 4.5, 0.6, c);
+      L(5, 61 - i * 4.5, -5, 57.5 - i * 4.5, 0.6, c);
+    }
+  }
+  if (ex & EX_STRAPS) {
+    R(-13, 58, 26, 28, 4, f.pants);
+    for (let s = -1; s <= 1; s += 2) {
+      L(s * 11, 57, s * 13, 71, 2.4, f.pants);
+      E(s * 11, 56, 1.8, 1.8, 0xFEA0);
+    }
+    R(-6, 51, 12, 9, 2, mixColor(f.pants, TFT_WHITE, 0.2));
+  }
+  if (ex & EX_HELMET) {
+    R(-11, 58, 22, 13, 3, 0x8410);
+    E(-5, 52, 2.4, 2.4, 0xF800);
+    E(1, 52, 2.4, 2.4, 0x05E0);
+    E(7, 52, 2, 2, 0xFFE0);
+  }
+  if (ex & EX_CROSSBAG) {
+    L(-15, 70, 20, 40, 1, 0x8A22);
+    R(14, 43, 15, 12, 3, 0xA2C5);
+    E(21.5, 38, 1.4, 1.4, 0xFEA0);
+  }
+
+  // Rece
+  let ar = bare ? 5.2 : (cut == CUT_PUFFER ? 8.6 : (cut == CUT_SWEATER ? 7.2 : 6.3));
+  let arm = bare ? SKIN : (f.pattern == PAT_VEST ? trim : top);
+  if (cut == CUT_GOWN && !(ex & EX_PEARLS)) arm = top;
+  else if (cut == CUT_GOWN) arm = SKIN;
+  for (let s = -1; s <= 1; s += 2) {
+    let a = s < 0 ? o.armL : o.armR, th = a * 1.57, sx = s * 18.5, sy = 62;
+    let ax = sx + s * (3 + Math.sin(th) * 22), ay = sy - Math.cos(th) * 24;
+    let mx = (sx + ax) / 2 + s * (a > 1 ? 5 : 1), my = (sy + ay) / 2 - (a > 1 ? 4 : 0);
+    L(sx, sy, mx, my, ar, arm);
+    L(mx, my, ax, ay, ar - 0.4, arm);
+    if (bare || arm == SKIN) E(sx, 64, 6.5, 6, top);
+    if (f.pattern == PAT_LACE && !bare) E(ax, ay, ar, ar * 0.7, trim);
+    let handX = ax + (ax - mx) * 0.42, handY = ay + (ay - my) * 0.42;
+    if (o.peace && s > 0) {
+      E(handX, handY, 6.6, 6.6, SHADE);
+      for (let pass = 0; pass < 2; pass++) {
+        L(handX - 1, handY + 3, handX - 4, handY + 16, pass ? 2.1 : 3, pass ? SKIN : SHADE);
+        L(handX + 2, handY + 3, handX + 6, handY + 15, pass ? 2.1 : 3, pass ? SKIN : SHADE);
+      }
+      E(handX - 4, handY + 17.5, 1.7, 1.5, GLOSS);
+      E(handX + 6, handY + 16.5, 1.7, 1.5, GLOSS);
+    }
+    E(handX, handY, 5.6, 5.6, SKIN);
+    if (s < 0) L(ax - 3, ay + 1, ax + 3, ay - 1, 1, SILVER);
+    if (s > 0 && !o.plain && !o.busy && !o.peace) {
+      let hold = wornArt(SL_MAR_HAND);
+      drawHeldArt(hold, X(handX), Y(handY), k, 1);
+      if (hold > 0) for (let i = 0; i < 3; i++) E(handX - 3.5, handY + 3 - i * 2.8, 2.1, 1.5, SKIN);
+    }
+  }
+
+  // Szyja, kolnierz i bizuteria
+  R(-5.5 + hx * 0.5, 82, 11, 14, 4, SHADE);
+  if (ex & EX_GOLF) R(-10, 77, 20, 10, 4, cut == CUT_TOP || skirt ? top : trim);
+  if (ex & EX_FUR) {
+    let fur = (trim == TFT_WHITE || cut == CUT_PUFFER) ? rgb(252, 244, 224) : trim;
+    for (let i = 0; i < 8; i++) E(-20 + i * 5.8, 73 - 3 * Math.sin(i * 0.45), 4.6, 4.6, fur);
+    if (trim == TFT_WHITE) for (let i = 0; i < 9; i++) E(-27 + i * 6.7, 23, 4, 3.4, fur);
+  }
+  if (ex & EX_PACK) for (let s = -1; s <= 1; s += 2) L(s * 13, 71, s * 15, 47, 2, 0x7C04);
+  if (ex & EX_JABOT) { // toga z zabotem
+    for (let s = -1; s <= 1; s += 2) L(s * 5, 72, s * 7, 17, 1.7, trim);
+    for (let i = 0; i < 4; i++) E((i % 2) ? 1.5 : -1.5, 69 - i * 5.5, 8 - i, 4, i % 2 ? TFT_WHITE : trim);
+    E(0, 71, 6, 3.4, TFT_WHITE);
+  }
+  if (ex & EX_COLLAR) for (let s = -1; s <= 1; s += 2) T(0, 72, s * 14, 74, s * 9, 62, TFT_WHITE);
+  if (ex & EX_PEARLS) for (let i = 0; i < 9; i++) E(-11 + i * 2.75, 68 - Math.sin(i / 8.0 * Math.PI) * 8, 1.7, 1.7, PEARL);
+  if (ex & EX_PENDANT) {
+    L(-9, 71, 0, 61, 0.6, SILVER);
+    L(9, 71, 0, 61, 0.6, SILVER);
+    E(0, 59, 2.1, 2.7, PEARL);
+  }
+  if (ex & EX_CHOKER) {
+    R(-6.5 + hx * 0.4, 77, 13, 3.4, 1, TFT_BLACK);
+    E(hx * 0.4, 74, 1.8, 2.2, trim == 0x2104 ? SILVER : trim);
+  }
+  if (neck != NECK_NONE) drawNeckArt(neck, X(0), Y(71), 21 * k);
+
+  // Glowa
+  let H = (a, b, rx, ry, c) => { E(a + hx, b, rx, ry, c); };
+  let K = (a, b, c, d, r, color) => { L(a + hx, b, c + hx, d, r, color); };
+  H(0, 117, 30, 30, DARK);
+  H(0, 119, 28.5, 28, HAIR);
+  for (let s = -1; s <= 1; s += 2) H(s * 23, 96, 4, 6, SHADE);
+  H(0, 106, 22.5, 22, SKIN);
+  H(0, 95.5, 17.5, 17.5, SKIN);
+  H(0, 87, 11, 9, SKIN);
+  for (let s = -1; s <= 1; s += 2) H(s * 13.5, 93, 5.4, 3.4, BLUSH);
+  for (let s = -1; s <= 1; s += 2) {
+    let ox = s * 9.6, oy = 102;
+    if (o.mood == 1) { // smiejace sie oczy
+      for (let q = 0; q < 5; q++) {
+        let a = Math.PI - q * Math.PI / 5, b = a - Math.PI / 5;
+        K(ox + Math.cos(a) * 5.6, oy - 1.5 + Math.sin(a) * 4.6, ox + Math.cos(b) * 5.6, oy - 1.5 + Math.sin(b) * 4.6, 1.25, INK);
+      }
+      K(ox + s * 5, oy, ox + s * 8, oy + 1.5, 0.9, INK);
+    } else if (o.mood == 4 || o.blink || (o.mood == 6 && s > 0)) {
+      for (let q = 0; q < 5; q++) {
+        let a = Math.PI + q * Math.PI / 5, b = a + Math.PI / 5;
+        K(ox + Math.cos(a) * 5.6, oy + 1 + Math.sin(a) * 3.4, ox + Math.cos(b) * 5.6, oy + 1 + Math.sin(b) * 3.4, 1.2, INK);
+      }
+      for (let i = -1; i <= 1; i++) K(ox + i * 3.6, oy - 1.4 + Math.abs(i), ox + i * 4.8, oy - 4.6 + Math.abs(i), 0.7, INK);
+    } else { // zielone oczy
+      let ry = (o.mood == 3) ? 8.2 : 7.2;
+      H(ox, oy, 6.3, ry, TFT_WHITE);
+      H(ox + o.look * 2, oy - 0.3, 4.5, 5.7, rgb(58, 112, 74));
+      H(ox + o.look * 2, oy - 1.6, 3.7, 4, rgb(122, 180, 116));
+      H(ox + o.look * 2.1, oy - 0.2, 2.2, 3, TFT_BLACK);
+      H(ox + o.look * 2 + 1.7, oy + 2.4, 1.5, 1.6, TFT_WHITE);
+      for (let q = 0; q < 6; q++) {
+        let a = 2.62 - q * 0.38, b = a - 0.38;
+        K(ox + s * Math.cos(a) * 6.3, oy + Math.sin(a) * ry, ox + s * Math.cos(b) * 6.3, oy + Math.sin(b) * ry, 0.6 + q * 0.17, INK);
+      }
+      K(ox + s * 5.8, oy + ry * 0.6, ox + s * 9.4, oy + ry * 0.95, 0.9, INK);
+      K(ox + s * 4, oy + ry * 0.9, ox + s * 7, oy + ry * 1.35, 0.8, INK);
+    }
+    let up = (o.mood == 3 || o.mood == 1) ? 2.5 : 0, sad = (o.mood == 5) ? 3 : 0;
+    K(ox - s * 4.6, oy + 11.9 + up + sad, ox + s, oy + 12.8 + up, 0.9, ROOT);
+    K(ox + s, oy + 12.8 + up, ox + s * 6.2, oy + 10.8 + up - sad * 0.5, 0.8, ROOT);
+  }
+  K(-1.2, 93.6, 1.2, 93.6, 0.9, SHADE);
+  if (o.talk > 0.15) {
+    H(0, 85.5, 4.6, 1.5 + o.talk * 3.4, LIP);
+    H(0, 85.5, 3.2, 0.6 + o.talk * 2.6, MOUTH);
+  } else if (o.mood == 2) {
+    H(-1.7, 87.6, 2.4, 1.9, LIP);
+    H(1.7, 87.6, 2.4, 1.9, LIP);
+    H(0, 84.8, 3.2, 2.3, LIP);
+    H(-0.8, 84.6, 1.2, 0.7, GLOSS);
+  } else if (o.mood == 3) {
+    H(0, 85, 3, 4, LIP);
+    H(0, 85, 1.9, 2.8, MOUTH);
+  } else if (o.mood == 1) {
+    H(0, 86, 7, 5, LIP);
+    H(0, 86.2, 5.6, 3.8, MOUTH);
+    R(-5.2 + hx, 90, 10.4, 3, 1, TFT_WHITE);
+    H(0, 83.8, 3, 1.3, GLOSS);
+  } else if (o.mood == 5) {
+    K(-5, 84, 0, 86.6, 1.4, LIP);
+    K(0, 86.6, 5, 84, 1.4, LIP);
+  } else {
+    K(-6, 88, -2.5, 85.6, 1.3, LIP);
+    K(-2.5, 85.6, 2.5, 85.6, 1.7, LIP);
+    K(2.5, 85.6, 6, 88, 1.3, LIP);
+    K(-1, 85, 1, 85, 0.6, GLOSS);
+  }
+
+  // Przedzialek i pasma z przodu
+  let part = 3;
+  for (let s = -1; s <= 1; s += 2) {
+    T(part + hx, 141, s * 30 + hx, 124, s * 25 + hx, 99, HAIR);
+    T(part + hx, 141, part + hx, 126, s * 24 + hx, 101, HAIR);
+    H(s * 21.5, 121, 8.8, 13, HAIR);
+    H(s * 12 + part * 0.5, 134, 13, 9, HAIR);
+    L(s * 23 + hx, 122, s * 25 + hx, 100, 4.2, HAIR);
+    L(s * 25 + hx, 112, s * 26.5 + hx * 0.6, 90, 5, HAIR);
+    L(s * 26.5 + hx * 0.6, 90, s * 24 + sway * 0.8, 60, 5.6, HAIR);
+    T(s * 29.6 + sway * 0.8, 61, s * 18.4 + sway * 0.8, 61, s * 21 + sway * 1.2, 44, HAIR);
+    L(s * 27.5 + hx, 114, s * 29 + hx * 0.5, 84, 1.2, LIGHT);
+    L(s * 28.6 + hx * 0.5, 84, s * 26 + sway, 60, 1, LIGHT);
+    L(s * 22.6 + hx, 100, s * 23.4 + hx * 0.5, 78, 0.7, DARK);
+    L(s * 23.4 + hx * 0.5, 78, s * 21.6 + sway, 56, 0.7, DARK);
+    for (let q = 0; q < 6; q++) {
+      let a = 0.32 + q * 0.2, b = a + 0.2;
+      L(part * (1 - q / 6.0) + s * Math.sin(a) * 22 + hx, 112 + Math.cos(a) * 27, part * (1 - (q + 1) / 6.0) + s * Math.sin(b) * 22 + hx, 112 + Math.cos(b) * 27, 0.75, DARK);
+      if (q < 5) L(s * Math.sin(a + 0.15) * 26.5 + hx, 113 + Math.cos(a + 0.15) * 29, s * Math.sin(b + 0.15) * 26.5 + hx, 113 + Math.cos(b + 0.15) * 29, 1.1, LIGHT);
+    }
+    H(s * 24.5, 91, 1.9, 1.9, PEARL);
+  }
+  L(part + hx, 146, part + hx, 131, 0.8, ROOT);
+  if (ex & EX_HELMET) {
+    for (let i = 0; i < 3; i++) g.drawCircle(X(hx), Y(112), N(42) - i, 0xFFFF);
+    L(-27 + hx, 128, -19 + hx, 140, 1.5, TFT_WHITE);
+  }
+  if (!o.plain) {
+    if (o.mood != 4) drawEyesArt(wornArt(SL_MAR_EYES), X(hx), Y(102), 9.6 * k, 8 * k);
+    if (hat != HAT_NONE) drawHatArt(hat, X(hx), Y(hat == HAT_PHONES || hat == HAT_MUFFS ? 115 : 128), 29 * k);
+  }
+  if (boyClipOn) g.clearClipRect();
+}
+
+function drawCoin(x, y, r) {
+  
+  g.fillCircle(x, y, r, 0xCC40);
+  g.fillCircle(x, y, Math.max(1, r - Math.max(1, r / 6)), 0xFE80);
+  drawMiniHeart(x, y, Math.max(3, r / 2), 0xCC40);
+}
+
+function drawNeckArt(art, x, y, u) {
+  if (art == NECK_NONE) return;
+  
+  let X = (v) => { return Math.round(x + v * u); };
+  let Y = (v) => { return Math.round(y + v * u); };
+  let L = (v) => { return Math.max(1, Math.round(v * u)); };
+  switch (art) {
+    case NECK_SCARF:
+      g.fillRoundRect(X(-1.0), Y(-0.2), L(2.0), L(0.44), L(0.2), 0x1C9F);
+      g.fillRoundRect(X(0.28), Y(0.0), L(0.42), L(1.05), L(0.12), 0x1C9F);
+      g.fillRect(X(0.28), Y(0.6), L(0.42), L(0.14), TFT_WHITE);
+      g.fillRect(X(0.28), Y(0.84), L(0.42), L(0.1), TFT_WHITE);
+      break;
+    case NECK_BOW:
+      g.fillTriangle(X(0), Y(0.05), X(-0.62), Y(-0.28), X(-0.62), Y(0.4), 0xC800);
+      g.fillTriangle(X(0), Y(0.05), X(0.62), Y(-0.28), X(0.62), Y(0.4), 0xC800);
+      g.fillCircle(X(0), Y(0.05), L(0.17), 0xF9A6);
+      break;
+    case NECK_BANDANA:
+      g.fillRoundRect(X(-0.95), Y(-0.18), L(1.9), L(0.28), L(0.12), 0xF800);
+      g.fillTriangle(X(-0.72), Y(0.0), X(0.72), Y(0.0), X(0), Y(0.92), 0xF800);
+      for (let i = 0; i < 4; i++) g.fillCircle(X(-0.36 + (i % 3) * 0.36), Y(0.16 + (i / 3) * 0.36), L(0.08), TFT_WHITE);
+      break;
+    case NECK_MEDAL:
+      g.fillTriangle(X(-0.5), Y(-0.2), X(-0.2), Y(-0.2), X(0.05), Y(0.6), 0x1C9F);
+      g.fillTriangle(X(0.5), Y(-0.2), X(0.2), Y(-0.2), X(-0.05), Y(0.6), 0xF800);
+      g.fillCircle(X(0), Y(0.78), L(0.33), 0xCC40);
+      g.fillCircle(X(0), Y(0.78), L(0.26), 0xFE80);
+      drawMiniHeart(X(0), Y(0.78), Math.max(2, L(0.15)), 0xCC40);
+      break;
+    case NECK_TIE:
+      g.fillTriangle(X(-0.2), Y(-0.15), X(0.2), Y(-0.15), X(0), Y(0.18), 0x9804);
+      g.fillTriangle(X(-0.08), Y(0.1), X(0.08), Y(0.1), X(0.24), Y(1.0), 0xC800);
+      g.fillTriangle(X(-0.08), Y(0.1), X(-0.24), Y(1.0), X(0.24), Y(1.0), 0xC800);
+      g.fillTriangle(X(-0.24), Y(1.0), X(0.24), Y(1.0), X(0), Y(1.28), 0xC800);
+      break;
+    default: // kolnierz peleryny
+      g.fillRoundRect(X(-0.9), Y(-0.16), L(1.8), L(0.26), L(0.12), 0xE000);
+      g.fillCircle(X(0), Y(0.02), L(0.17), 0xFEA0);
+      break;
+  }
+}
+
+function drawCape(x, y, half, len) {
+  
+  let sway = Math.round(animWave(1.7, 5.0));
+  g.fillTriangle(Math.trunc(x - half * 0.55), y, Math.trunc(x + half * 0.55), y, Math.trunc(x - half * 1.25) + sway, Math.trunc(y + len), 0xE000);
+  g.fillTriangle(Math.trunc(x + half * 0.55), y, Math.trunc(x - half * 1.25) + sway, Math.trunc(y + len), Math.trunc(x + half * 1.25) + sway, Math.trunc(y + len), 0xE000);
+  g.fillTriangle(Math.trunc(x + half * 0.55), y, Math.trunc(x + half * 0.9) + sway, Math.trunc(y + len), Math.trunc(x + half * 1.25) + sway, Math.trunc(y + len), 0xA800);
+}
+
+function drawMoleWear(art, cx, cy, k, behind) {
+  if (art == MW_NONE) return;
+  
+  let X = (v) => { return cx + Math.round(v * k); };
+  let Y = (v) => { return cy + Math.round(v * k); };
+  let S = (v) => { return Math.max(1, Math.round(v * k)); };
+  let body = (c) => {
+    g.fillRoundRect(X(-35), Y(6), S(70), S(45), S(21), c);
+    g.fillRect(X(-35), Y(6), S(70), S(22), c);
+  };
+  let dot = (a, b, r, c) => { g.fillCircle(X(a), Y(b), S(r), c); };
+  if (behind) { // skrzydla i peleryna sa za plecami
+    if (art == MW_BEE || art == MW_LADYBUG) {
+      let up = Math.sin(animSeconds() * 14) * 3;
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillEllipse(X(s * 45), Y(4 - up), S(19), S(12), art == MW_BEE ? 0xDFDF : 0xE0C3);
+        g.fillEllipse(X(s * 42), Y(20 + up), S(13), S(8), art == MW_BEE ? 0xEFFF : 0xB882);
+      }
+    } else if (art == MW_SUPER) drawCape(cx, cy - 6 * k, 38 * k, 60 * k);
+    return;
+  }
+  switch (art) {
+    case MW_DUNGAREES:
+      body(0x3B92);
+      g.fillRect(X(-35), Y(6), S(70), S(9), 0xE8E4);
+      for (let s = -1; s <= 1; s += 2) { g.fillRect(X(s * 18 - 4), Y(4), S(8), S(15), 0x3B92); dot(s * 18, 18, 2.6, 0xFEA0); }
+      g.fillRoundRect(X(-10), Y(24), S(20), S(14), S(3), 0x2A8E);
+      break;
+    case MW_SAILOR:
+      body(TFT_WHITE);
+      for (let i = 0; i < 3; i++) g.fillRect(X(-34 + i * 2), Y(20 + i * 10), S(68 - i * 4), S(4), 0x1A92);
+      g.fillTriangle(X(-26), Y(5), X(26), Y(5), X(0), Y(25), 0x1A92);
+      g.fillTriangle(X(0), Y(20), X(-8), Y(32), X(8), Y(32), 0xE8E4);
+      break;
+    case MW_TUXEDO:
+      body(0x2946);
+      g.fillTriangle(X(-15), Y(6), X(15), Y(6), X(0), Y(44), TFT_WHITE);
+      g.fillTriangle(X(0), Y(11), X(-11), Y(5), X(-11), Y(18), 0xE8E4);
+      g.fillTriangle(X(0), Y(11), X(11), Y(5), X(11), Y(18), 0xE8E4);
+      dot(0, 24, 1.8, 0x2104); dot(0, 32, 1.8, 0x2104);
+      drawMiniHeart(X(22), Y(20), S(5), 0xF800);
+      break;
+    case MW_BEE:
+      body(0xFE40);
+      for (let i = 0; i < 3; i++) g.fillRect(X(-34 + i * 2), Y(14 + i * 12), S(68 - i * 4), S(6), 0x2104);
+      break;
+    case MW_LADYBUG:
+      body(0xE0C3);
+      g.fillRect(X(-1.5), Y(6), S(3), S(44), 0x2104);
+      for (let s = -1; s <= 1; s += 2) { dot(s * 13, 17, 4, 0x2104); dot(s * 23, 28, 4, 0x2104); dot(s * 11, 36, 4, 0x2104); }
+      break;
+    case MW_SUPER:
+      body(0x1A97);
+      g.fillRect(X(-34), Y(34), S(68), S(5), 0xFEA0);
+      g.fillCircle(X(0), Y(20), S(12), 0xFEA0);
+      drawMiniHeart(X(0), Y(20), S(8), 0xF800);
+      break;
+    case MW_TUTU:
+      g.fillRect(X(-34), Y(6), S(68), S(16), 0xFC97);
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) g.fillEllipse(X(-44 + i * 11), Y(28 + r * 7), S(9), S(7), (i + r) % 2 ? 0xFDB6 : 0xFEDB);
+      for (let i = 0; i < 4; i++) drawTwinkle(X(-28 + i * 19), Y(29 + (i % 2) * 6), S(2 + animLoop(1.5, i * 0.25) * 4), TFT_WHITE);
+      break;
+    case MW_BONES:
+      body(0x2946);
+      g.fillRect(X(-2), Y(8), S(4), S(34), TFT_WHITE);
+      for (let i = 0; i < 3; i++) g.fillRoundRect(X(-20 + i * 2), Y(12 + i * 8), S(40 - i * 4), S(4), S(2), TFT_WHITE);
+      g.fillEllipse(X(0), Y(42), S(13), S(5), TFT_WHITE);
+      break;
+    case MW_SPACE:
+      body(0xEF7D);
+      g.fillRoundRect(X(-17), Y(16), S(34), S(18), S(3), 0x8410);
+      dot(-9, 25, 4, 0xF800); dot(1, 25, 4, 0x05E0); dot(10, 25, 3, 0xFFE0);
+      g.drawCircle(X(0), Y(-20), S(43), 0xBDF7);
+      g.drawCircle(X(0), Y(-20), S(42), TFT_WHITE);
+      break;
+    case MW_MELON:
+      body(0xF9A6);
+      g.fillRoundRect(X(-35), Y(39), S(70), S(12), S(6), 0x3D08);
+      g.fillRect(X(-33), Y(36), S(66), S(4), 0xDFF2);
+      for (let i = 0; i < 7; i++) g.fillEllipse(X(-26 + i * 9), Y(i % 2 ? 26 : 15), S(2), S(3.4), 0x2104);
+      break;
+    case MW_HAWAII:
+      body(0x05B6);
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) dot(-26 + i * 9 + Math.cos(j * 1.257) * 3.4, (i % 2 ? 33 : 17) + Math.sin(j * 1.257) * 3.4, 2.4, i % 2 ? 0xFFE0 : 0xFC97);
+      break;
+    case MW_PUFFER:
+      body(0xFB20);
+      for (let i = 0; i < 3; i++) g.fillRect(X(-34 + i * 2), Y(17 + i * 10), S(68 - i * 4), S(2), 0xC240);
+      g.fillRect(X(-1.5), Y(6), S(3), S(44), 0x7180);
+      for (let i = 0; i < 9; i++) dot(-32 + i * 8, 6, 5, 0xFF9A);
+      break;
+    case MW_PYJAMA:
+      body(0x9E7F);
+      for (let i = 0; i < 5; i++) drawMiniHeart(X(-24 + i * 12), Y(i % 2 ? 32 : 18), S(4), 0xF9B0);
+      for (let i = 0; i < 2; i++) dot(0, 13 + i * 12, 2, TFT_WHITE);
+      break;
+    case MW_KNIGHT:
+      body(0xBDF7);
+      g.fillRect(X(-2), Y(6), S(4), S(43), 0x7BEF);
+      g.fillRect(X(-34), Y(26), S(68), S(4), 0x7BEF);
+      for (let s = -1; s <= 1; s += 2) { g.fillEllipse(X(s * 31), Y(8), S(11), S(7), 0xDEFB); dot(s * 18, 15, 2, 0x7BEF); dot(s * 18, 38, 2, 0x7BEF); }
+      drawMiniHeart(X(0), Y(16), S(7), 0xF800);
+      break;
+    case MW_BARISTA:
+      body(TFT_WHITE);
+      g.fillRoundRect(X(-22), Y(12), S(44), S(38), S(8), 0x6C89);
+      for (let s = -1; s <= 1; s += 2) g.fillRect(X(s * 17 - 2), Y(4), S(4), S(10), 0x6C89);
+      drawMatchaCup(X(0), Y(41), 0.75 * k, false);
+      break;
+    default: // kaktus
+      body(0x3D0A);
+      for (let i = 0; i < 9; i++) { let a = X(WEAR_SPOTS[i][0] * 1.4), b = Y(75 - WEAR_SPOTS[i][1]); g.drawLine(a, b, a + S(4), b - S(4), 0xEFF8); g.drawLine(a, b, a - S(4), b - S(4), 0xEFF8); }
+      for (let j = 0; j < 5; j++) dot(24 + Math.cos(j * 1.257) * 4, 9 + Math.sin(j * 1.257) * 4, 3, 0xF9B0);
+      dot(24, 9, 2.4, 0xFFE0);
+      break;
+  }
+}
+
+function drawHotCup(x, y, k) {
+  
+  let S = (v) => { return Math.max(1, Math.trunc(v * k)); };
+  g.fillTriangle(x - S(10), y - S(14), x + S(10), y - S(14), x, y + S(40), 0xA8A6);
+  g.fillRect(x - S(8), y - S(12), S(16), S(26), 0xA8A6);
+  g.fillRect(x - S(10), y - S(17), S(20), S(5), TFT_WHITE);
+  drawMiniHeart(x, y, S(5), TFT_WHITE);
+  for (let i = 0; i < 3; i++) {
+    let u = animLoop(2.0, i * 0.33);
+    g.fillCircle(x + Math.trunc(Math.sin(u * 7 + i) * 4 * k), y - S(22) - Math.trunc(u * 26 * k), 1 + Math.trunc(u * 2 * k), 0xDEDB);
+  }
+}
+
+function drawCatHead(hx, hy, d, eyesClosed) {
+  
+  g.fillTriangle(hx - 8, hy - 3, hx - 2, hy - 7, hx - 7, hy - 13, CAT_ORANGE);
+  g.fillTriangle(hx + 8, hy - 3, hx + 2, hy - 7, hx + 7, hy - 13, CAT_ORANGE);
+  g.fillTriangle(hx - 6, hy - 6, hx - 4, hy - 7, hx - 6, hy - 10, CAT_PINK);
+  g.fillTriangle(hx + 6, hy - 6, hx + 4, hy - 7, hx + 6, hy - 10, CAT_PINK);
+  if (lookLevel >= 2) g.fillEllipse(hx - d, hy + 8, 6, 2, lookLevel >= 6 ? 0xFEA0 : 0xC800);
+  g.fillEllipse(hx, hy, 9, 8, CAT_ORANGE);
+  g.drawFastVLine(hx - 2, hy - 7, 3, CAT_STRIPE);
+  g.drawFastVLine(hx, hy - 8, 4, CAT_STRIPE);
+  g.drawFastVLine(hx + 2, hy - 7, 3, CAT_STRIPE);
+  g.fillEllipse(hx + d * 2, hy + 4, 5, 3, TFT_WHITE);
+  g.fillRect(hx + d * 2 - 1, hy + 2, 3, 2, CAT_PINK);
+  for (let side = -1; side <= 1; side += 2) {
+    let ex = hx + d * 2 + side * 4;
+    if (eyesClosed) g.drawFastHLine(ex - 1, hy - 1, 3, TFT_BLACK);
+    else g.fillRect(ex, hy - 2, 2, 3, TFT_BLACK);
+  }
+}
+
+function drawWallArt(art, x, y, w, h, base, accent) {
+  if (art <= 0) return;
+  
+  let soft = mixColor(base, accent, 0.16);
+  if (art == 1 || art == 2) {
+    for (let row = 0; row * 30 < h + 15; row++) {
+      for (let i = 0; i * 34 < w + 17; i++) {
+        let px = x + 12 + i * 34 + (row % 2) * 17, py = y + 12 + row * 30;
+        if (art == 1) { drawTwinkle(px, py, 5 + (i + row) % 2 * 2, soft); g.fillCircle(px, py, 2, soft); }
+        else drawMiniHeart(px, py, 6 + (i + row) % 2 * 2, soft);
+      }
+    }
+  } else if (art == 3) {
+    for (let px = x; px < x + w; px += 24) g.fillRect(px, y, 12, h, soft);
+  } else if (art == 4) {
+    let far = mixColor(base, 0x2C86, 0.18), near = mixColor(base, 0x2C86, 0.34);
+    for (let i = 0; i * 40 < w + 60; i++) g.fillTriangle(x + i * 40 - 46, y + h, x + i * 40 + 46, y + h, x + i * 40, y + h - 96 - (i % 3) * 22, far);
+    for (let i = 0; i * 34 < w + 34; i++) {
+      let px = x + i * 34 + 8, by = y + h, tall = 50 + (i * 7) % 22;
+      for (let k = 0; k < 3; k++) g.fillTriangle(px - 18 + k * 4, by - k * tall / 4, px + 18 - k * 4, by - k * tall / 4, px, by - (k + 2) * tall / 4, near);
+    }
+  } else {
+    let night = 0x18CE;
+    g.fillRect(x, y, w, h, night);
+    for (let i = 0; i < w * h / 900; i++) {
+      let px = x + (i * 73) % w, py = y + (i * 41 + i / 7 * 13) % h;
+      drawTwinkle(px, py, animLoop(2.5, (i % 9) / 9.0) < 0.3 ? 3 : 1, 0xFFF5);
+    }
+    if (h > 80) {
+      g.fillCircle(x + w * 3 / 5, y + h * 2 / 3, 16, 0xFD20);
+      g.fillEllipse(x + w * 3 / 5, y + h * 2 / 3, 27, 4, 0xFEC0);
+      g.fillCircle(x + w / 5, y + h / 2 + 14, 10, 0x9D7F);
+      g.fillCircle(x + w / 5 - 3, y + h / 2 + 11, 3, 0x6C5B);
+    }
+  }
+}
+
+function drawFloorArt(art, x, y, w, h) {
+  if (art <= 0) return;
+  
+  if (art == 1) {
+    g.fillRect(x, y, w, h, 0x75EA);
+    for (let i = 0; i * 9 < w; i++) g.fillTriangle(x + i * 9, y + 1, x + i * 9 + 8, y + 1, x + i * 9 + 4 + (i % 3) - 1, y - 5 - (i % 2) * 3, 0x75EA);
+    for (let i = 0; i < w * h / 1100; i++) {
+      let px = x + (i * 61 + 14) % w, py = y + 10 + (i * 37) % Math.max(1, h - 12);
+      if (i % 3) g.fillTriangle(px - 3, py, px + 3, py, px, py - 7, 0x4CC6);
+      else { g.fillCircle(px, py, 3, i % 2 ? 0xF810 : TFT_WHITE); g.fillCircle(px, py, 1, 0xFEC0); }
+    }
+  } else if (art == 2) {
+    for (let row = 0; row * 18 < h; row++) {
+      for (let i = 0; i * 26 < w; i++) g.fillRect(x + i * 26, y + row * 18, Math.min(26, w - i * 26), Math.min(18, h - row * 18), (i + row) % 2 ? 0x4A8C : 0xEF7D);
+    }
+  } else {
+    g.fillRect(x, y, w, h, 0xBF1F);
+    for (let i = 0; i < 11; i++) g.fillCircle(x + (i * 53) % (w + 20), y + 14 + (i * 23) % Math.max(1, h), 17 + (i % 3) * 4, i % 2 ? TFT_WHITE : 0xEF9F);
+    for (let i = 0; i * 26 < w + 13; i++) g.fillCircle(x + i * 26, y + 5, 14, TFT_WHITE);
+  }
+}
+
+function drawRugArt(art, cx, cy, k) {
+  if (art <= 0) return;
+  
+  let n = (v) => { return Math.max(1, Math.round(v * k)); };
+  if (art == 1) {
+    for (let i = -4; i <= 4; i++) for (let s = -1; s <= 1; s += 2) g.drawLine(cx + s * n(84), cy + n(i * 3), cx + s * n(96), cy + n(i * 3.6), 0xFEC0);
+    g.fillEllipse(cx, cy, n(90), n(19), 0xB0A3);
+    g.fillEllipse(cx, cy, n(74), n(14), 0xFEC0);
+    g.fillEllipse(cx, cy, n(64), n(11), 0xB0A3);
+  } else if (art == 2) {
+    g.fillEllipse(cx, cy + n(5), n(56), n(14), 0xFBB4);
+    const TOE = [ [ -58, -4 ], [ -22, -14 ], [ 22, -14 ], [ 58, -4 ] ];
+    for (const t of TOE) g.fillEllipse(cx + Math.trunc(t[0] * k), cy + Math.trunc(t[1] * k), n(18), n(8), 0xFBB4);
+  } else if (art == 3) {
+    const BAND = [ 0xF9A6, 0xFD20, 0xFF0C, 0x6E8D, 0x5D9F, 0xB49C ];
+    for (let i = 0; i < 6; i++) g.fillEllipse(cx, cy, n(92 - i * 13), n(20 - i * 2.9), BAND[i]);
+  } else {
+    g.fillEllipse(cx - n(34), cy - n(6), n(40), n(13), 0xF9A6);
+    g.fillEllipse(cx + n(34), cy - n(6), n(40), n(13), 0xF9A6);
+    g.fillTriangle(cx - n(73), cy - n(1), cx + n(73), cy - n(1), cx, cy + n(24), 0xF9A6);
+    g.fillEllipse(cx - n(44), cy - n(9), n(12), n(4), 0xFDB6);
+  }
+}
+
+function drawStandArt(art, cx, by, k) {
+  if (art <= 0) return;
+  
+  let n = (v) => { return Math.round(v * k); };
+  let r = (v) => { return Math.max(1, Math.round(v * k)); };
+  let thick = (x1, y1, x2, y2, w, c) => {
+    let steps = Math.max(1, Math.trunc(Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) / Math.max(1.0, w * 0.6)));
+    for (let i = 0; i <= steps; i++) g.fillCircle(cx + n(x1 + (x2 - x1) * i / steps), by - n(y1 + (y2 - y1) * i / steps), r(w), c);
+  };
+  let t = animSeconds();
+  switch (art) {
+    case 1: { // roslina
+      const LEAF = [ [ -26, 58 ], [ -18, 82 ], [ -4, 98 ], [ 12, 90 ], [ 25, 72 ], [ 27, 48 ], [ -28, 40 ] ];
+      for (let i = 0; i < 7; i++) {
+        let sway = Math.sin(t * 1.3 + i) * 1.5;
+        thick(0, 30, LEAF[i][0] * 0.6, LEAF[i][1] * 0.8, 1.2, 0x2C86);
+        g.fillEllipse(cx + n(LEAF[i][0] + sway), by - n(LEAF[i][1]), r(11), r(8), i % 2 ? 0x3D28 : 0x2C86);
+        g.fillEllipse(cx + n(LEAF[i][0] * 0.8 + sway), by - n(LEAF[i][1] - 6), r(9), r(8), i % 2 ? 0x3D28 : 0x2C86);
+      }
+      g.fillTriangle(cx - n(20), by - n(32), cx + n(20), by - n(32), cx + n(13), by, 0xC2E8);
+      g.fillTriangle(cx - n(20), by - n(32), cx - n(13), by, cx + n(13), by, 0xC2E8);
+      g.fillRoundRect(cx - n(23), by - n(37), r(46), r(9), r(3), 0xDBAB);
+      break;
+    }
+    case 2: // drapak
+      g.fillRoundRect(cx - n(28), by - n(8), r(56), r(8), r(3), 0x9BCD);
+      g.fillRect(cx - n(7), by - n(76), r(14), r(68), 0xDDD0);
+      for (let i = 0; i < 9; i++) g.drawFastHLine(cx - n(7), by - n(12 + i * 7), r(14), 0xB46B);
+      g.fillRoundRect(cx - n(28), by - n(86), r(56), r(11), r(5), 0x8D7B);
+      g.drawFastVLine(cx + n(20), by - n(76), r(26), 0x8410);
+      g.fillCircle(cx + n(20 + Math.sin(t * 2) * 3), by - n(47), r(5), 0xF810);
+      g.fillRoundRect(cx - n(24), by - n(108), r(40), r(24), r(8), 0x8D7B);
+      g.fillCircle(cx - n(4), by - n(95), r(8), 0x4A53);
+      break;
+    case 3: { // lampa lawa
+      g.fillRoundRect(cx - n(24), by - n(34), r(48), r(6), r(2), 0xA2C5);
+      for (let s = -1; s <= 1; s += 2) g.fillRect(cx + s * n(18) - r(2), by - n(30), r(4), r(30), 0xA2C5);
+      g.fillTriangle(cx - n(14), by - n(34), cx + n(14), by - n(34), cx, by - n(58), 0x8410);
+      g.fillRoundRect(cx - n(12), by - n(96), r(24), r(50), r(9), 0x600C);
+      for (let i = 0; i < 4; i++) {
+        let up = 0.5 - 0.5 * Math.cos((animLoop(5.0 + i, i * 0.27)) * 2 * Math.PI);
+        g.fillEllipse(cx + n(Math.sin(t + i * 2) * 4), by - n(54 + up * 34), r(5 + i % 2 * 2), r(5), i % 2 ? 0xFB40 : 0xF9EC);
+      }
+      g.fillTriangle(cx - n(10), by - n(94), cx + n(10), by - n(94), cx, by - n(112), 0x8410);
+      break;
+    }
+    case 4: // choinka
+      g.fillRect(cx - n(4), by - n(16), r(8), r(16), 0x8AE5);
+      for (let i = 0; i < 3; i++) g.fillTriangle(cx - n(30 - i * 6), by - n(14 + i * 25), cx + n(30 - i * 6), by - n(14 + i * 25), cx, by - n(56 + i * 24), i % 2 ? 0x2D06 : 0x1C44);
+      for (let i = 0; i < 9; i++) {
+        const BALL = [ [ -18, 20 ], [ 2, 24 ], [ 19, 19 ], [ -9, 36 ], [ 11, 40 ], [ -13, 50 ], [ 5, 58 ], [ -4, 74 ], [ 5, 86 ] ];
+        const LAMP = [ 0xF800, 0xFFE0, 0x3C9F, 0xF81F ];
+        let on = (Math.trunc(t * 2) + i) % 3 != 0;
+        g.fillCircle(cx + n(BALL[i][0]), by - n(BALL[i][1]), r(on ? 3.4 : 2.4), on ? LAMP[i % 4] : 0x8410);
+      }
+      drawTwinkle(cx, by - n(106), r(8), 0xFFE0);
+      g.fillCircle(cx, by - n(106), r(4), 0xFEA0);
+      break;
+    default: { // gramofon
+      g.fillRoundRect(cx - n(24), by - n(44), r(48), r(6), r(2), 0xA2C5);
+      for (let s = -1; s <= 1; s += 2) g.fillRect(cx + s * n(18) - r(2), by - n(40), r(4), r(40), 0xA2C5);
+      g.fillRoundRect(cx - n(20), by - n(58), r(40), r(14), r(3), 0x8A22);
+      g.fillEllipse(cx - n(2), by - n(60), r(16), r(4), 0x18E3);
+      g.fillEllipse(cx - n(2) + Math.trunc(Math.sin(t * 5) * 3 * k), by - n(60), r(4), r(1.5), 0xF800);
+      thick(12, 62, 15, 74, 2, 0xD5A0);
+      g.fillTriangle(cx + n(15), by - n(72), cx - n(22), by - n(92), cx + n(4), by - n(108), 0xFE80);
+      g.fillEllipse(cx - n(10), by - n(100), r(14), r(11), 0xD5A0);
+      g.fillEllipse(cx - n(11), by - n(101), r(10), r(7), 0x8A22);
+      for (let i = 0; i < 2; i++) { // nutki
+        let up = animLoop(2.6, i * 0.5);
+        let nx = cx - n(12 + Math.sin(up * 6 + i) * 8), ny = by - n(112 + up * 26);
+        g.fillEllipse(nx, ny, r(3), r(2.4), 0xF810);
+        g.drawFastVLine(nx + r(2.5), ny - r(10), r(10), 0xF810);
+      }
+      break;
+    }
+  }
+}
+
+function drawPicArt(art, cx, cy, k) {
+  if (art <= 0) return;
+  
+  let n = (v) => { return Math.round(v * k); };
+  let r = (v) => { return Math.max(1, Math.round(v * k)); };
+  let t = animSeconds();
+  let fish = (x, y, s, dir, c) => {
+    g.fillTriangle(cx + n(x - dir * 5 * s), cy + n(y), cx + n(x - dir * 12 * s), cy + n(y - 5 * s), cx + n(x - dir * 12 * s), cy + n(y + 5 * s), c);
+    g.fillEllipse(cx + n(x), cy + n(y), r(8 * s), r(5 * s), c);
+    g.fillCircle(cx + n(x + dir * 4 * s), cy + n(y - s), r(1.1 * s), TFT_BLACK);
+  };
+  if (art == 6) {
+    g.fillRoundRect(cx - n(40), cy - n(34), r(80), r(68), r(4), 0x8A64);
+    g.fillRect(cx - n(36), cy - n(30), r(72), r(28), 0xFF38);
+    g.fillRect(cx - n(36), cy + n(2), r(72), r(28), 0xFF38);
+    for (let i = 0; i < 6; i++) drawPerfume(i + 1, cx + n(-23 + (i % 3) * 23), cy + n(i < 3 ? -2 : 30), 0.72 * k);
+    let spark = animLoop(2.4, 0.0);
+    let lit = fmodf(t / 2.4, 6);
+    if (spark < 0.4) drawTwinkle(cx + n(-16 + (lit % 3) * 23), cy + n(lit < 3 ? -20 : 12), r(5), TFT_WHITE);
+  } else if (art == 1) {
+    g.fillRoundRect(cx - n(38), cy - n(28), r(76), r(56), r(3), 0xCC40);
+    g.fillRect(cx - n(33), cy - n(23), r(66), r(46), 0xDF9F);
+    fish(2, 2, 2.0, 1, 0xFB20);
+    for (let i = 0; i < 3; i++) g.drawCircle(cx + n(22 + i * 3), cy - n(6 + i * 6), r(2), 0x5D9F);
+  } else if (art == 2) {
+    g.fillRect(cx - n(27), cy - n(34), r(54), r(68), TFT_WHITE);
+    g.fillRect(cx - n(24), cy - n(31), r(48), r(48), 0xBF1F);
+    let x0 = Math.max(cx - n(24), roomClip[0]), y0 = Math.max(cy - n(31), roomClip[1]);
+    let x1 = Math.min(cx - n(24) + r(48), roomClip[0] + roomClip[2]), y1 = Math.min(cy - n(31) + r(48), roomClip[1] + roomClip[3]);
+    if (x1 > x0 && y1 > y0) {
+      let pose = look({});
+      pose.mood = 2;
+      boyClipOn = true;
+      boyClip[0] = x0; boyClip[1] = y0; boyClip[2] = x1 - x0; boyClip[3] = y1 - y0;
+      drawBoy(cx, cy + n(62), 0.6 * k, pose);
+      boyClipOn = false;
+      setRoomClip(roomClip[0], roomClip[1], roomClip[2], roomClip[3]);
+    }
+    for (let i = -1; i <= 1; i++) drawMiniHeart(cx + n(i * 13), cy + n(25), r(5), 0xF800);
+    g.fillCircle(cx, cy - n(33), r(2), 0xF800);
+  } else if (art == 3) {
+    g.fillRoundRect(cx - n(36), cy - n(34), r(72), r(68), r(4), 0xA2C5);
+    g.fillRect(cx - n(31), cy - n(29), r(62), r(58), 0x18CE);
+    g.fillCircle(cx + n(14), cy - n(12), r(10), 0xFFF5);
+    g.fillCircle(cx + n(19), cy - n(15), r(9), 0x18CE);
+    for (let i = 0; i < 6; i++) drawTwinkle(cx + n(-25 + i * 23 % 50), cy + n(-22 + i * 13 % 40), animLoop(2.2, i / 6.0) < 0.4 ? r(4) : 1, 0xFFE0);
+    let shoot = animLoop(7.0, 0.0);
+    if (shoot < 0.12) g.drawLine(cx + n(20 - shoot * 340), cy - n(26 - shoot * 200), cx + n(30 - shoot * 340), cy - n(32 - shoot * 200), TFT_WHITE);
+    g.fillRect(cx - r(1.5), cy - n(29), r(3), r(58), 0xA2C5);
+    g.fillRect(cx - n(31), cy, r(62), r(3), 0xA2C5);
+    g.fillRoundRect(cx - n(40), cy + n(31), r(80), r(5), r(2), 0xC44A);
+  } else if (art == 4) {
+    g.fillRoundRect(cx - n(42), cy - n(30), r(84), r(60), r(5), 0xEF7D);
+    g.fillRect(cx - n(39), cy - n(24), r(78), r(51), 0x3D9F);
+    g.fillRect(cx - n(39), cy + n(19), r(78), r(8), 0xEE8C);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++)
+      g.fillCircle(cx + n(-32 + i * 20 + (i == 2 ? 6 : 0) + Math.sin(t * 2 + j + i) * 2), cy + n(18 - j * 4), r(2.4), i % 2 ? 0x3D28 : 0x2C86);
+    for (let i = 0; i < 3; i++) {
+      let p = animLoop(7.0 + i * 2, i * 0.37), swim = p < 0.5 ? p * 4 - 1 : 3 - p * 4;
+      const FISH = [ 0xFB20, 0xFFE0, 0xF810 ];
+      let own = -1, way = p < 0.5 ? 1 : -1;
+      if (own >= 0) drawFish(cx + swim * 23 * k, cy + (-14 + i * 12 + Math.sin(t * 2 + i) * 2) * k, 0.25 * k, way, own, false);
+      else fish(swim * 26, -14 + i * 11 + Math.sin(t * 2 + i) * 2, 0.9 - i * 0.12, way, FISH[i]);
+    }
+    for (let i = 0; i < 4; i++) g.drawCircle(cx + n(28 + Math.sin(t * 3 + i) * 2), cy + n(16 - animLoop(2.8, i * 0.25) * 36), r(2), 0xDF9F);
+  } else {
+    g.drawLine(cx - n(4), cy - n(28), cx - n(16), cy - n(42), 0x39E7);
+    g.drawLine(cx + n(4), cy - n(28), cx + n(16), cy - n(42), 0x39E7);
+    g.fillRoundRect(cx - n(42), cy - n(28), r(84), r(60), r(7), 0x8A22);
+    g.fillRoundRect(cx - n(37), cy - n(23), r(60), r(48), r(6), 0xAEDC);
+    g.fillRect(cx - n(37), cy + n(12), r(60), r(13), 0x6DC9);
+    let hop = Math.abs(Math.sin(t * 5)) * 8;
+    let mx = cx + n(-37 + 10 + animLoop(6.0, 0.0) * 40), my = cy + n(8 - hop);
+    g.fillEllipse(mx, my, r(7), r(10), TFT_BLACK);
+    g.fillCircle(mx - r(2.5), my - r(4), r(2), TFT_WHITE);
+    g.fillCircle(mx + r(2.5), my - r(4), r(2), TFT_WHITE);
+    g.fillCircle(mx, my, r(2), 0xF800);
+    g.fillCircle(cx + n(32), cy - n(10), r(5), 0xCE79);
+    g.fillCircle(cx + n(32), cy + n(4), r(5), 0xCE79);
+  }
+}
+
+function drawLightsArt(art, x0, x1, y, k) {
+  if (art <= 0) return;
+  
+  const TINT = [ 0xF810, 0xFEC0, 0x3D9F, 0x4E0D, 0xB49C ];
+  let gap = Math.max(6, Math.trunc(24 * k)), count = (x1 - x0) / gap, lastX = x0, lastY = y;
+  for (let i = 0; i <= count; i++) {
+    let p = fmodf(i * gap / (118.0 * k), 1.0);
+    let px = x0 + i * gap, py = y + Math.trunc(Math.sin(p * Math.PI) * 9 * k);
+    g.drawLine(lastX, lastY, px, py, 0x8410);
+    lastX = px; lastY = py;
+    if (i == count) break;
+    if (art == 1) {
+      let half = Math.max(2, Math.trunc(8 * k));
+      g.fillTriangle(px + 1, py, px + 1 + half * 2, py, px + 1 + half, py + half * 2 + animWave(1.5 + i * 0.1, 1.5), TINT[i % 5]);
+    } else {
+      let on = (Math.trunc(animSeconds() * 2) + i) % 3 != 0;
+      if (on) g.fillCircle(px, py + Math.trunc(6 * k), Math.max(2, Math.trunc(6 * k)), mixColor(TINT[i % 5], TFT_WHITE, 0.55));
+      g.fillCircle(px, py + Math.trunc(6 * k), Math.max(1, Math.trunc(3.5 * k)), on ? TINT[i % 5] : 0x8410);
+    }
+  }
+}
+
+function saySkate(text) { skate.note = text; skate.noteMs = NOW; }
+
+function addSkateThing(kind, x) {
+  for (const o of skate.things) {
+    if (o.active) continue;
+    Object.assign(o, {near: false, kind: 0, x: 0, z: 1});
+    o.active = true;
+    o.kind = kind;
+    o.x = Math.max(-118.0, Math.min(118.0, x));
+    return;
+  }
+}
+
+function stepSkating(dt) {
+  let speed = Math.min(1.25, 0.40 + skate.dist / 4000.0) * (skate.fall > 0 ? 0.35 : (skate.star > 0 ? 1.25 : 1.0));
+  skate.dist += speed * dt * 60.0;
+  skate.safe = Math.max(0.0, skate.safe - dt);
+  skate.fall = Math.max(0.0, skate.fall - dt);
+  skate.star = Math.max(0.0, skate.star - dt);
+  skate.magnet = Math.max(0.0, skate.magnet - dt);
+  // Trzymanie = w prawo, puszczenie = w lewo, z poslizgiem jak na lodzie
+  skate.vx += (skate.pressed ? 420.0 : -420.0) * dt;
+  skate.vx = Math.max(-165.0, Math.min(165.0, skate.vx * (1.0 - dt * 1.3)));
+  skate.x += skate.vx * dt;
+  if (skate.x > 96) { skate.x = 96; skate.vx = Math.min(0.0, skate.vx); }
+  if (skate.x < -96) { skate.x = -96; skate.vx = Math.max(0.0, skate.vx); }
+  skate.catX += (skate.x - skate.catX) * Math.min(1.0, dt * 2.2);
+
+  skate.spawnIn -= dt;
+  skate.rolbaIn -= dt;
+  if (skate.rolbaIn < 1.6 && skate.rolbaIn + dt >= 1.6) saySkate("UWAGA, ROLBA!");
+  if (skate.rolbaIn <= 0) {
+    addSkateThing(ST_ROLBA, randInt(2) ? 62 : -62);
+    skate.rolbaIn = 17.0 + randInt(9);
+    skate.spawnIn = 1.0;
+  } else if (skate.spawnIn <= 0) {
+    if (skate.row > 0) { // wezyk z serc
+      skate.row--;
+      skate.rowX += Math.sin(skate.row * 0.9) * 30;
+      addSkateThing(ST_HEART, skate.rowX);
+      skate.spawnIn = 0.2;
+    } else {
+      let roll = randInt(100);
+      let x = randInt(221) - 110;
+      if (roll < 24) { skate.row = 3 + randInt(4); skate.rowX = randInt(161) - 80; addSkateThing(ST_HEART, skate.rowX); }
+      else if (roll < 40) addSkateThing(ST_HEART, x);
+      else if (roll < 48) addSkateThing(ST_COIN, x);
+      else if (roll < 66) addSkateThing(ST_HOLE, x);
+      else if (roll < 80) { addSkateThing(ST_CONE, x); if (skate.dist > 500 && randInt(2)) addSkateThing(ST_CONE, x > 0 ? x - 74 : x + 74); }
+      else if (roll < 91) addSkateThing(ST_MOLE, x);
+      else if (roll < 94) addSkateThing(ST_CHOCO, x);
+      else if (roll < 97) addSkateThing(ST_MATCHA, x);
+      else addSkateThing(ST_STAR, x);
+      skate.spawnIn = Math.max(0.34, 0.78 - skate.dist / 5200.0) + randInt(20) / 100.0;
+      if (skate.row > 0) skate.spawnIn = 0.2;
+    }
+  }
+
+  for (const o of skate.things) {
+    if (!o.active) continue;
+    o.z -= speed * dt * (o.kind == ST_ROLBA ? 0.8 : 1.0);
+    if ((skate.star > 0 || skate.magnet > 0) && (o.kind == ST_HEART || o.kind == ST_COIN) && o.z < 0.45) o.x += (skate.x - o.x) * Math.min(1.0, dt * 6);
+    if (o.z < -0.06) {
+      if (o.kind == ST_HEART) skate.combo = 0;
+      o.active = false;
+      continue;
+    }
+    if (o.z > 0.12 || o.z < 0.0) continue;
+    let gap = Math.abs(o.x - skate.x);
+    if (o.kind == ST_HEART || o.kind == ST_COIN || o.kind == ST_CHOCO || o.kind == ST_STAR || o.kind == ST_MATCHA) {
+      if (gap > 44) continue;
+      o.active = false;
+      if (o.kind == ST_HEART) {
+        skate.hearts++;
+        skate.combo++;
+        skate.bestCombo = Math.max(skate.bestCombo, skate.combo);
+        skate.score += (skate.star > 0 || skate.combo >= 10) ? 2 : 1;
+        if (skate.combo == 10) saySkate("Seria! Serca x2");
+      } else if (o.kind == ST_COIN) skate.score += 3;
+      else if (o.kind == ST_MATCHA) {
+        skate.magnet = 7.0;
+        saySkate("Matcha! Magnes na serca");
+      } else if (o.kind == ST_CHOCO) {
+        if (skate.lives < 3) { skate.lives++; saySkate("Czekolada! +1 życie"); }
+        else { skate.score += 5; saySkate("Czekolada! +5"); }
+      } else {
+        skate.star = 5.0;
+        saySkate("PIRUET!");
+      }
+      continue;
+    }
+    let reach = o.kind == ST_ROLBA ? 78 : (o.kind == ST_HOLE ? 38 : 33);
+    if (gap > reach) {
+      if (!o.near && gap < reach + 16 && o.kind != ST_ROLBA && skate.fall <= 0) { o.near = true; skate.score += 2; saySkate("O włos! +2"); }
+      continue;
+    }
+    if (skate.star > 0) { o.active = false; skate.score += 2; continue; }
+    if (skate.safe > 0) continue;
+    o.near = true;
+    skate.lives--;
+    skate.combo = 0;
+    skate.fall = 0.9;
+    skate.safe = 2.2;
+    saySkate(o.kind == ST_HOLE ? "Plusk!" : (o.kind == ST_MOLE ? "Ups, krecik!" : (o.kind == ST_ROLBA ? "Rolba!!" : "Bęc!")));
+    if (skate.lives <= 0) {
+      skate.phase = SKATE_OVER;
+      skate.phaseMs = millis();
+      saveSkateScore();
+      return;
+    }
+  }
+}
+
+function drawSkateThing(o) {
+  
+  let p = 1.0 - Math.max(0.0, o.z), q = p * p;
+  if (o.z < 0) q = 1.0 - o.z * 2.4;
+  let k = 0.16 + 0.84 * q;
+  let x = 160 + Math.trunc(o.x * (0.24 + 0.76 * q)), y = 212 + Math.trunc(q * 214);
+  let S = (v) => { return Math.max(1, Math.trunc(v * k)); };
+  switch (o.kind) {
+    case ST_HEART:
+      g.fillEllipse(x, y, S(12), S(4), 0xA63C);
+      drawMiniHeart(x, y - S(22) + Math.trunc(Math.sin(animSeconds() * 5 + o.x) * 3 * k), S(15), 0xF800);
+      g.fillCircle(x - S(6), y - S(27), S(3), 0xFDB6);
+      break;
+    case ST_COIN: drawCoin(x, y - S(18), S(14)); break;
+    case ST_HOLE:
+      g.fillEllipse(x, y, S(40), S(13), 0x7DFF);
+      g.fillEllipse(x, y + S(2), S(34), S(10), 0x11D0);
+      for (let i = 0; i < 3; i++) g.drawLine(x + S(34), y - S(4) + i * S(4), x + S(48), y - S(9) + i * S(9), 0x7DFF);
+      break;
+    case ST_CONE:
+      g.fillEllipse(x, y, S(20), S(6), 0x8C71);
+      g.fillTriangle(x - S(14), y, x + S(14), y, x, y - S(46), 0xFB20);
+      g.fillRect(x - S(8), y - S(23), S(16), S(7), TFT_WHITE);
+      g.fillRoundRect(x - S(19), y - S(3), S(38), S(6), 2, 0xFB20);
+      break;
+    case ST_MOLE: { const up = Math.min(1, p * 1.6); g.fillEllipse(x, y, S(34), S(11), 0x11D0); drawBrownMole(x, y + S(18) - S(16 * up), k * 0.62, true); g.fillEllipse(x, y + S(6), S(33), S(7), 0x7DFF); break; }
+    case ST_CHOCO: drawHotCup(x, y - S(26), k); break;
+    case ST_MATCHA: drawMatchaCup(x, y - S(3), k * 1.35, false); break;
+    case ST_STAR:
+      drawTwinkle(x, y - S(26), S(24 + Math.sin(animSeconds() * 7) * 4), 0xFFE0);
+      g.fillCircle(x, y - S(26), S(9), 0xFEA0);
+      break;
+    default: // rolba
+      g.fillEllipse(x, y + S(2), S(78), S(12), 0x8C71);
+      g.fillRoundRect(x - S(70), y - S(62), S(140), S(56), S(10), 0x1C9F);
+      g.fillRect(x - S(70), y - S(30), S(140), S(8), TFT_WHITE);
+      g.fillRoundRect(x - S(44), y - S(104), S(88), S(48), S(9), 0xDF9F);
+      g.fillRoundRect(x - S(50), y - S(110), S(100), S(9), S(4), 0xF800);
+      if (k > 0.3) drawCatHead(x, y - S(74), 1, false);
+      for (let s = -1; s <= 1; s += 2) {
+        g.fillCircle(x + s * S(48), y - S(4), S(14), 0x18E3);
+        g.fillCircle(x + s * S(48), y - S(44), S(7), 0xFFF0);
+      }
+      break;
+  }
+}
+
+function paintSkateBackdrop(stage) {
+  
+  const SKY1 = [ 0x18CE, 0x4D1F, 0x0846, 0x0826 ], SKY2 = [ 0x5B56, 0xDF9F, 0x3A0E, 0x2A4D ];
+  const ICE1 = [ 0xCF1E, 0xDF9F, 0x7D19, 0x6C98 ], ICE2 = [ 0xEFBF, 0xFFFF, 0xAE3C, 0x95BD ];
+  let t = animSeconds();
+  for (let y = 0; y < 212; y += 4) g.fillRect(0, y, 320, 4, mixColor(SKY1[stage], SKY2[stage], y / 212.0));
+  if (stage == 1) {
+    for (let i = 0; i < 4; i++) {
+      let x = i * 100 - 10;
+      g.fillTriangle(x - 90, 212, x + 90, 212, x, 96 + (i % 2) * 28, 0x7C15);
+      g.fillTriangle(x - 28, 132 + (i % 2) * 24, x + 28, 132 + (i % 2) * 24, x, 96 + (i % 2) * 28, TFT_WHITE);
+    }
+  } else if (stage == 2) {
+    const WALL = [ 0xBB08, 0xDD4C, 0xA2A7, 0xE5F2, 0xC38A, 0xD48A, 0x9A46 ];
+    for (let i = 0; i < 7; i++) {
+      let x = i * 47 - 6, h = 62 + (i * 31) % 40;
+      g.fillRect(x, 206 - h, 45, h, WALL[i]);
+      g.fillTriangle(x, 206 - h, x + 45, 206 - h, x + 22, 182 - h, WALL[i]);
+      for (let c = 0; c < 6; c++) g.fillRect(x + 6 + (c % 3) * 13, 214 - h + (c / 3) * 22, 8, 12, (i + c) % 3 ? 0xFECC : 0x4A2B);
+    }
+  } else {
+    if (stage == 3) {
+      for (let i = 0; i < 4; i++) for (let x = 0; x < 320; x += 10) g.fillRect(x, 54 + i * 13 + Math.trunc(Math.sin(x * 0.022 + t + i * 0.4) * 18), 10, 9, i % 2 ? 0x1C6C : 0x3472);
+    }
+    for (let i = 0; i < 7; i++) for (let k = 0; k < 3; k++) g.fillTriangle(i * 54 - 26 + k * 6, 206 - k * 20, i * 54 + 26 - k * 6, 206 - k * 20, i * 54, 166 - k * 20, stage == 3 ? 0x1A2B : (k == 2 ? 0x4C90 : 0x2B6B));
+  }
+  if (stage != 1) for (let i = 0; i < 12; i++) g.fillCircle(14 + i * 27, 62 + Math.trunc(Math.sin(i * 0.5) * 8), 4, (Math.trunc(t * 3) + i) % 3 ? 0xFEC0 : 0x8C51);
+  g.fillRect(0, 200, 320, 13, TFT_WHITE);
+  g.fillRect(0, 198, 320, 4, 0x1C9A);
+  for (let y = 212; y < 480; y += 4) g.fillRect(0, y, 320, 4, mixColor(ICE1[stage], ICE2[stage], (y - 212) / 268.0));
+  g.fillTriangle(0, 212, 72, 212, 0, 330, 0x1C9A);
+  g.fillTriangle(320, 212, 248, 212, 320, 330, 0x1C9A);
+  g.fillTriangle(0, 212, 62, 212, 0, 312, TFT_WHITE);
+  g.fillTriangle(320, 212, 258, 212, 320, 312, TFT_WHITE);
+  for (let i = 0; i < 9; i++) { // rysy na lodzie uciekaja do tylu
+    let p = fmodf(skate.dist * 0.0167 + i / 9.0, 1.0), q = p * p;
+    let x = 160 + Math.trunc(((i * 67) % 230 - 115) * (0.24 + 0.76 * q)), y = 212 + Math.trunc(q * 268);
+    g.drawLine(x, y, x + Math.trunc((x - 160) * 0.08), y + 2 + Math.trunc(q * 16), TFT_WHITE);
+  }
+}
+
+function drawSkatingPair(x, foot, tilt, fallen, spin) {
+  
+  let t = animSeconds();
+  let turn = spin ? Math.cos(t * 9) : 1.0;
+  let a = look({});
+  a.outfit = 1;
+  a.hood = false;
+  a.mood = fallen ? 3 : 1;
+  a.tilt = tilt;
+  a.armL = 0.9; a.armR = 0.75;
+  let b = mlook({outfit: 6, mood: fallen ? 3 : 1});
+  if (b.outfit != 6) b.outfit = 1;
+  b.tilt = tilt;
+  b.armL = 0.75; b.armR = 0.9;
+  a.busy = b.busy = true;
+  if (fallen) { a.armL = a.armR = b.armL = b.armR = 1.6; foot += 8; }
+  let off = Math.trunc(27 * turn), glide = Math.trunc(Math.sin(t * 6) * 3);
+  g.fillEllipse(x, foot + 3, 52, 8, 0x9DBB);
+  let kFront = spin && Math.sin(t * 9) > 0;
+  if (!kFront) drawBoy(x - off, foot + glide, 0.86, a);
+  drawGirl(x + off, foot - glide, 0.81, b);
+  if (kFront) drawBoy(x - off, foot + glide, 0.86, a);
+  for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 2; i++) g.drawWideLine(x + s * off - 17 + i * 21, foot + 2 + s * -glide, x + s * off - 3 + i * 21, foot + 2 + s * -glide, 1.2, 0x528A);
+  if (spin) for (let i = 0; i < 10; i++) drawTwinkle(x + Math.trunc(Math.cos(t * 7 + i * 0.63) * 66), foot - 52 + Math.trunc(Math.sin(t * 7 + i * 0.63) * 50), 3 + i % 3 * 2, i % 2 ? 0xFFE0 : 0xF810);
+}
+
+function arcadeLevel(score, steps) {
+  let level = 1;
+  while (level < 5 && score >= steps[level - 1]) level++;
+  return level;
+}
+
+function arcadeCoins(score, steps, perCoin) {
+  let total = 0;
+  for (let level = 1; level <= 5; level++) {
+    let from = level == 1 ? 0 : steps[level - 2], to = level == 5 ? score : Math.min(score, steps[level - 1]);
+    if (to > from) total += (to - from) * level;
+  }
+  return score > 0 ? 1 + Math.trunc(total / perCoin) : 0;
+}
+
+const skateStage = () => Math.trunc(skate.dist / 520) % 4;
+
+function drawHeldArt(art, x, y, k, dir) {
+  if (art == HOLD_NONE) return;
+  
+  let X = (v) => { return Math.round(x + v * k * dir); };
+  let Y = (v) => { return Math.round(y - v * k); };
+  let S = (v) => { return Math.max(1, Math.round(v * k)); };
+  let t = animSeconds();
+  if (art <= HOLD_CITRUS) {
+    drawPerfume(art, x, y + 9 * k, k * 0.95);
+    let u = animLoop(3.2, 0.0);
+    if (u < 0.35) drawPerfumeMist(x + dir * 8 * k, y - 15 * k, k * 0.8, dir, u / 0.35);
+    return;
+  }
+  switch (art) {
+    case HOLD_MATCHA: case HOLD_BERRY: drawMatchaCup(x, y + 11 * k, k, art == HOLD_BERRY); break;
+    case HOLD_COFFEE:
+      g.fillRoundRect(X(dir > 0 ? -8 : 8), Y(14), S(16), S(22), S(3), 0xFFFF);
+      g.fillRect(X(dir > 0 ? -8 : 8), Y(8), S(16), S(9), 0x8A64);
+      g.fillRoundRect(X(dir > 0 ? -9 : 9), Y(18), S(18), S(5), S(2), 0x4208);
+      break;
+    case HOLD_BALLOON: {
+      let bx = X(6 + Math.sin(t * 1.6) * 3), by = Y(78);
+      g.drawLine(x, y, bx, by, 0x8410);
+      drawMiniHeart(bx, by - S(6), S(15), 0xF9B0);
+      g.fillCircle(bx - S(6), by - S(11), S(3), 0xFEDB);
+      break;
+    }
+    case HOLD_TEDDY:
+      g.fillEllipse(X(2), Y(-6), S(9), S(11), 0xB3C8);
+      g.fillCircle(X(-6), Y(18), S(4), 0xB3C8);
+      g.fillCircle(X(10), Y(18), S(4), 0xB3C8);
+      g.fillCircle(X(2), Y(10), S(10), 0xC46B);
+      g.fillEllipse(X(2), Y(7), S(5), S(4), 0xEE93);
+      g.fillCircle(X(2), Y(9), S(1.5), 0x2104);
+      g.fillCircle(X(-2), Y(13), S(1.4), 0x2104);
+      g.fillCircle(X(6), Y(13), S(1.4), 0x2104);
+      drawMiniHeart(X(2), Y(-6), S(4), 0xF800);
+      break;
+    case HOLD_PIZZA:
+      g.fillTriangle(X(-13), Y(20), X(13), Y(20), X(0), Y(-9), 0xFE8A);
+      g.fillRoundRect(X(dir > 0 ? -15 : 15), Y(25), S(30), S(7), S(3), 0xC3E7);
+      for (let i = 0; i < 3; i++) g.fillCircle(X(-6 + i * 6), Y(13 - (i % 2) * 8), S(3), 0xD0E4);
+      break;
+    case HOLD_SWORD:
+      g.drawWideLine(X(2), Y(6), X(12), Y(60), Math.max(0.7, 2.8 * k), 0xDEFB);
+      g.drawWideLine(X(3), Y(8), X(11), Y(56), Math.max(0.6, 0.8 * k), 0xFFFF);
+      g.drawWideLine(X(-7), Y(9), X(12), Y(6), Math.max(0.7, 2.4 * k), 0xFEA0);
+      g.drawWideLine(X(-1), Y(-8), X(2), Y(5), Math.max(0.7, 2.2 * k), 0x8A64);
+      break;
+    case HOLD_ICED:
+      for (let i = 0; i < 24; i++) g.fillRect(X(dir > 0 ? -7 - i * 0.16 : 7 + i * 0.16), Y(-10 + i), S(14 + i * 0.32), S(1) + 1, i < 10 ? 0x8204 : (i < 17 ? 0xC42A : 0xF6F4));
+      g.fillRoundRect(X(dir > 0 ? -5 : 5), Y(8), S(5), S(5), 1, 0xE5F2);
+      g.fillRoundRect(X(dir > 0 ? -12 : 12), Y(17), S(24), S(4), S(1), 0xEF7D);
+      g.drawWideLine(X(2), Y(15), X(6), Y(29), Math.max(0.6, 1.3 * k), 0x2C86);
+      break;
+    case HOLD_CODE:
+      g.fillRoundRect(X(dir > 0 ? -11 : 11), Y(17), S(24), S(30), S(2), 0x9003);
+      g.fillRect(X(dir > 0 ? 10 : -10), Y(15), S(3), S(26), 0xFF9A);
+      g.fillRect(X(dir > 0 ? -7 : 7), Y(12), S(15), S(3), 0xFEA0);
+      g.fillCircle(X(1), Y(1), S(5), 0xFEA0);
+      g.fillCircle(X(1), Y(1), S(2.6), 0x9003);
+      break;
+    case HOLD_SCALES: {
+      let tip = Math.sin(t * 1.6) * 3;
+      g.drawWideLine(X(0), Y(-14), X(0), Y(32), Math.max(0.7, 1.6 * k), 0xFEA0);
+      g.drawWideLine(X(-17), Y(27 + tip), X(17), Y(27 - tip), Math.max(0.6, 1.3 * k), 0xFEA0);
+      g.fillCircle(X(0), Y(32), S(3), 0xFEA0);
+      for (let s = -1; s <= 1; s += 2) {
+        let px = X(s * 17), py = Y(27 - s * tip);
+        g.drawLine(px, py, px - S(7), py + S(14), 0xC4C4);
+        g.drawLine(px, py, px + S(7), py + S(14), 0xC4C4);
+        g.fillEllipse(px, py + S(15), S(9), S(3.4), 0xFEA0);
+      }
+      drawMiniHeart(X(17), Y(27 + 0) + S(9), S(4), 0xF800);
+      break;
+    }
+    case HOLD_RING:
+      g.fillCircle(X(9), Y(-3), S(17), 0xF9A6);
+      for (let i = 0; i < 6; i++) g.fillCircle(X(9 + Math.cos(i * 1.047) * 12), Y(-3 + Math.sin(i * 1.047) * 12), S(4), TFT_WHITE);
+      g.fillCircle(X(9), Y(-3), S(7.5), 0x5E9B);
+      break;
+    case HOLD_BAG:
+      g.drawArc(X(0), Y(-2), S(9), S(7), 180, 360, 0xC4C4);
+      g.fillRoundRect(X(dir > 0 ? -12 : 12), Y(-2), S(24), S(17), S(4), 0xFD99);
+      g.fillTriangle(X(-12), Y(-3), X(12), Y(-3), X(0), Y(-13), 0xF492);
+      g.fillCircle(X(0), Y(-12), S(2), 0xFEA0);
+      break;
+    case HOLD_CAMERA:
+      g.fillRoundRect(X(dir > 0 ? -13 : 13), Y(13), S(26), S(19), S(3), 0x3186);
+      g.fillRect(X(dir > 0 ? -7 : 7), Y(17), S(10), S(5), 0x3186);
+      g.fillCircle(X(0), Y(4), S(7), 0xCE79);
+      g.fillCircle(X(0), Y(4), S(5), 0x2B93);
+      g.fillCircle(X(-2), Y(6), S(1.6), TFT_WHITE);
+      if (animLoop(3.7, 0.0) < 0.05) drawTwinkle(X(-9), Y(16), S(16), TFT_WHITE);
+      break;
+    case HOLD_WAND:
+      g.drawWideLine(X(-2), Y(-8), X(8), Y(28), Math.max(0.6, 1.6 * k), 0xFEDB);
+      drawTwinkle(X(9), Y(34), S(11), 0xFFE0);
+      g.fillCircle(X(9), Y(34), S(4), 0xFEA0);
+      for (let i = 0; i < 3; i++) drawTwinkle(X(9 + Math.cos(t * 3 + i * 2.1) * 15), Y(34 + Math.sin(t * 3 + i * 2.1) * 13), S(3), i % 2 ? 0xF810 : TFT_WHITE);
+      break;
+    case HOLD_FLOWER:
+      g.drawWideLine(X(0), Y(-10), X(4), Y(24), Math.max(0.6, 1.3 * k), 0x2C86);
+      g.fillEllipse(X(7), Y(9), S(5), S(2.4), 0x3D28);
+      for (let i = 0; i < 5; i++) g.fillCircle(X(4 + Math.cos(i * 1.257) * 4), Y(29 + Math.sin(i * 1.257) * 4), S(4.5), 0xC8A4);
+      g.fillCircle(X(4), Y(29), S(3.5), 0xF9C7);
+      break;
+    default: // kaczuszka
+      g.fillEllipse(X(1), Y(6), S(13), S(8), 0xFEA0);
+      g.fillCircle(X(8), Y(17), S(8), 0xFEE0);
+      g.fillTriangle(X(14), Y(19), X(14), Y(13), X(22), Y(16), 0xFB20);
+      g.fillCircle(X(10), Y(19), S(1.6), TFT_BLACK);
+      break;
+  }
+}
+
 // --- stan: to, co wie ramka (adres), plus to, co jeszcze nie wyslane (telefon) ---
 const KEY='ryby1',DIG='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const int=(k,d)=>{const v=parseInt(Q.get(k),10);return Number.isFinite(v)?v:d};
-const RIVAL=(Q.get('p')||'Marta').slice(0,16);
+const RIVAL=(Q.get('p')||'Ona').slice(0,16);
 const weights=k=>{const s=Q.get(k)||'',o=Array(FISH_COUNT).fill(0);for(let i=0;i<FISH_COUNT&&i*3+3<=s.length;i++){let w=0;for(let j=0;j<3;j++)w=w*62+Math.max(0,DIG.indexOf(s[i*3+j]));o[i]=w}return o};
 const theirs=weights('m'),mine0=weights('k'),WARD=SHOP_ITEMS.map((x,i)=>({...x,id:i})).filter(x=>x.slot>=SL_KAC_BODY&&x.slot<=SL_KAC_EYES);
-const empty=()=>({earned:0,fish:{},buy:[],worn:null,waters:0});
+const empty=()=>({earned:0,fish:{},buy:[],worn:null,waters:0,skate:0});
 let store={cur:empty(),sent:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cur&&Array.isArray(s.sent))store=s}catch(e){}
 store.sent=store.sent.filter(d=>d.sid>int('l',0));
@@ -1706,11 +2930,25 @@ save();
 const parts=()=>[...store.sent,store.cur];
 const best=i=>Math.max(mine0[i],...parts().map(d=>d.fish[i]||0));
 const waters=()=>parts().reduce((a,d)=>a|d.waters,int('w',1)|1);
-const owns=id=>{const n=WARD.findIndex(x=>x.id===id);return (Q.get('o')||'')[n]==='1'||parts().some(d=>d.buy.includes(id))};
-const wornBase=()=>{let w=(Q.get('e')||'').split('.').map(Number);if(w.length!==3||w.some(isNaN))w=[-1,-1,-1];for(const d of parts())if(d.worn)w=d.worn;return w.slice()};
+const ALL=Q.get('a')||'';
+const owns=id=>{if(ALL)return !!((DIG.indexOf(ALL[Math.floor(id/5)])>>(id%5))&1)||parts().some(d=>d.buy.includes(id));const n=WARD.findIndex(x=>x.id===id);return (Q.get('o')||'')[n]==='1'||parts().some(d=>d.buy.includes(id))};
+const wornBase=()=>{let w=(Q.get('e')||'').split('.').map(Number);if(w.length!==3||w.some(isNaN))w=[-1,-1,-1];w[3]=int('h',-1);for(const d of parts())if(d.worn)w=[...d.worn,...(d.worn.length<4?[-1]:[])];return w.slice()};
 const wallet=()=>{let c=int('c',0);for(const d of parts()){c+=d.earned;for(const i of d.buy)c-=SHOP_ITEMS[i].price;for(let w=1;w<WATER_COUNT;w++)if(d.waters>>w&1)c-=FISH_NEED_COINS[w]}return Math.max(0,c)};
 let worn=wornBase(),trying=-1,place=0,screen='menu',luck=false,down=false,resultId=0,special=-1;
-function wornArt(slot){const k=slot-SL_KAC_BODY;if(k<0||k>2)return 0;const id=trying>=0&&SHOP_ITEMS[trying].slot===slot?trying:worn[k];return id>=0?SHOP_ITEMS[id].art:0}
+const wearSlot=slot=>slot===SL_KAC_HAND?3:slot>=SL_KAC_BODY&&slot<=SL_KAC_EYES?slot-SL_KAC_BODY:-1;
+function wornArt(slot){if(trying>=0&&SHOP_ITEMS[trying]&&SHOP_ITEMS[trying].slot===slot)return SHOP_ITEMS[trying].art;const k=wearSlot(slot);return k>=0&&SHOP_ITEMS[worn[k]]?SHOP_ITEMS[worn[k]].art:0}
+const mlook=o=>Object.assign({outfit:0,mood:0,armL:.12,armR:.12,look:0,tilt:0,talk:0,peace:false,blink:false,plain:false,busy:false},o);
+const setRoomClip=(x,y,w,h)=>g.setClipRect(x,y,w,h),roomClip=[0,0,320,480];
+// wlasny brazowy krecik, foot = pod stopami, k = 1 to ok. 90 px
+function drawBrownMole(x,foot,k,peek){
+  const y=foot-46*k,F=0x7A67,D=0x5985;
+  if(!peek)for(const s of[-1,1]){g.fillEllipse(x+s*13*k,foot-3*k,11*k,5*k,0xF4B2);g.fillEllipse(x+s*37*k,y+4*k,9*k,10*k,0xF4B2)}
+  drawMoleWear(peek?0:wornArt(SL_MOLE_BODY),x,y,k,true);
+  g.fillRoundRect(x-33*k,y-34*k,66*k,78*k,31*k,F);g.fillEllipse(x,y+18*k,19*k,23*k,0xCD2F);
+  if(!peek){drawMoleWear(wornArt(SL_MOLE_BODY),x,y-3*k,k*.97,false);drawNeckArt(wornArt(SL_MOLE_NECK),x,y+6*k,24*k)}
+  for(const s of[-1,1]){g.fillCircle(x+s*12*k,y-13*k,6.5*k,TFT_WHITE);g.fillCircle(x+s*11*k,y-12*k,3.4*k,0x2104)}
+  g.fillEllipse(x,y-1*k,12*k,8*k,0xB40B);g.fillEllipse(x,y-4*k,6*k,4.4*k,0xFBB4);
+  if(!peek){drawEyesArt(wornArt(SL_MOLE_EYES),x,y-13*k,12*k,8.5*k);const h=wornArt(SL_MOLE_HAT);if(h)drawHatArt(h,x,y-27*k,24*k)}}
 const fishRodLevel=()=>Math.min(3,Math.floor(kinds()/12));
 const inWater=w=>FISH_KINDS.reduce((n,f,i)=>n+(f.water===w&&best(i)>0),0),kinds=()=>FISH_KINDS.reduce((n,f,i)=>n+(best(i)>0),0);
 const kg=w=>w<100?w+' dag':(Math.floor(w/100)+','+String(w%100).padStart(2,'0')+' kg');
@@ -1733,11 +2971,11 @@ function drawFishBackdrop(water,tod){
   const grey=!!(fishing.when&(WHEN_RAIN|WHEN_SNOW)),key=water*8+tod*2+(grey?1:0);
   if(!back[key]){for(const k in back)delete back[k];const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const o=G;G=c.getContext('2d');G.setTransform(scale,0,0,scale,0,0);paintFishBackdrop(water,tod,grey);G=o;back[key]=c}
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(back[key],0,0);ctx.restore()}
-const look=o=>Object.assign({outfit:0,mood:0,armL:.15,armR:.15,look:0,tilt:0,talk:0,hood:false,hug:false,plain:false},o);
+const look=o=>Object.assign({outfit:0,mood:0,armL:.15,armR:.15,look:0,tilt:0,talk:0,hood:false,hug:false,plain:false,peace:false,busy:false},o);
 const outfit=()=>fishing.when&(WHEN_WINTER|WHEN_AUTUMN)?1:0;
 function drawFishAngler(bx,by,pull,ice){
   const foot=ice?344:322;sideCatDir=1;drawSideCat(26,foot-3,1.1,Math.trunc(animSeconds()*3),false);
-  drawKacper(88,foot,.82,look({outfit:outfit(),mood:fishing.phase===FISH_BITE?3:fishing.phase===FISH_FIGHT?(fishing.inside?1:3):0,look:1,armR:1.05+pull*.12,hood:!!(fishing.when&WHEN_RAIN)}));
+  drawBoy(88,foot,.82,look({outfit:outfit(),mood:fishing.phase===FISH_BITE?3:fishing.phase===FISH_FIGHT?(fishing.inside?1:3):0,look:1,armR:1.05+pull*.12,hood:!!(fishing.when&WHEN_RAIN)}));
   drawFishRod(134,foot-57-pull*3,bx,by,pull);g.fillCircle(134,foot-57-pull*3,6,0xFEB7)}
 function setPhase(p){fishing.phase=p;fishing.phaseMs=NOW;last=0}
 function throwLine(){fishing.power=fishPowerNow();fishing.early=0;fishing.when=fishWhenNow();fishing.waitMs=2900+randInt(5200);fishing.nibbleMs=fishing.waitMs>3600&&randInt(100)<60?1300+randInt(fishing.waitMs-2600):0;setPhase(FISH_WAIT)}
@@ -1771,6 +3009,27 @@ function press(){
   else if(fishing.phase===FISH_WAIT&&t>700){fishing.early=1;setPhase(FISH_CAST)}
   else if(fishing.phase===FISH_BITE){if(fishing.kind===CATCH_JUNK)landed();else{Object.assign(fishing,{fishPos:.4,fishGoal:.55,goalLeft:.9,barPos:.4,barVel:0,progress:.38,inside:true});setPhase(FISH_FIGHT)}}}
 function release(){down=false;if(fishing)fishing.pressed=false}
+let skate=null,skateLast=0,skateTop=Math.max(int('sk',0),...parts().map(d=>d.skate||0)),skateUp=0,skateLvl=1;const HERS=int('sm',0);
+const newSkate=()=>({phase:SKATE_RUN,phaseMs:NOW,pressed:false,x:0,vx:0,catX:0,dist:0,spawnIn:.6,rolbaIn:16,safe:0,star:0,fall:0,magnet:0,lives:3,score:0,combo:0,bestCombo:0,hearts:0,row:0,rowX:0,note:'',noteMs:0,things:Array.from({length:SKATE_THINGS},()=>({active:false,near:false,kind:0,x:0,z:1}))});
+function saveSkateScore(){
+  const s=skate.score,pay=Math.min(120,arcadeCoins(s,SKATE_STEPS,5)),rec=s>skateTop;store.cur.earned=Math.min(600,store.cur.earned+pay);if(rec){skateTop=s;store.cur.skate=s}save();buzz(rec?'success':'error');
+  setTimeout(()=>{$('sTitle').textContent=s>HERS&&HERS>0?`Lepiej niż ${RIVAL}!`:rec?'Twój rekord!':'Koniec jazdy';$('sScore').textContent=s+' pkt';
+    $('sText').textContent=`Serca: ${skate.hearts}, najdłuższa seria: ${skate.bestCombo}. +${pay} monet. ${RIVAL}: ${HERS}, Ty: ${skateTop}.`;$('sSend').hidden=!changed();if(screen==='skate'){screen='skateEnd';$('app').classList.remove('play');$('skateEnd').hidden=false;refresh()}},900)}
+function drawSkate(){
+  paintSkateBackdrop(skateStage());
+  const px=160+Math.trunc(skate.x*.94),hidden=skate.safe>0&&skate.fall<=0&&Math.trunc(NOW/110)%2;let drawn=false;
+  const pair=()=>{drawn=true;drawSideCat(160+skate.catX*.98-8,456,1,Math.trunc(animSeconds()*14),true);if(!hidden)drawSkatingPair(px,414,Math.max(-1.6,Math.min(1.6,skate.vx/95)),skate.fall>0,skate.star>0)};
+  for(const o of[...skate.things].filter(o=>o.active).sort((a,b)=>b.z-a.z)){if(!drawn&&o.z<.055)pair();drawSkateThing(o)}
+  if(!drawn)pair();
+  g.fillRoundRect(10,10,104,28,13,TFT_WHITE);for(let i=0;i<3;i++)drawMiniHeart(28+i*30,24,10,i<skate.lives?0xF800:0xCE79);
+  const t=String(skate.score),w=Math.max(48,userTextWidth(t,3)+24);g.fillRoundRect(310-w,10,w,34,14,TFT_WHITE);g.setTextDatum(D_middle_center);g.setTextSize(3);g.setTextColor(0xC800);drawTxt(g,t,310-w/2,28);
+  const l=arcadeLevel(skate.score,SKATE_STEPS);if(l>skateLvl)skateUp=NOW;skateLvl=l;drawFishLabel('monety x'+l,62,54,[0x8410,0x2C86,0x1C9F,0x99DB,0xF810][l-1],TFT_WHITE);
+  if(skate.combo>=3)drawFishLabel(`seria ${skate.combo}${skate.combo>=10?' x2':''}`,264,60,skate.combo>=10?0xF810:TFT_WHITE,skate.combo>=10?TFT_WHITE:0xC800);
+  if(skateUp&&NOW-skateUp<1400)drawFishTitle('Szybciej! x'+l,160,150,3,0x99DB);
+  if(skate.note&&NOW-skate.noteMs<1100)drawFishTitle(skate.note,160,98-(NOW-skate.noteMs)/60,3,0xF810);
+  if(skate.dist<130)drawFishLabel('Trzymaj palec = w prawo, puść = w lewo',160,250,0x1A92,TFT_WHITE);
+  const into=skate.dist%520;if(into<90&&skate.dist>300)drawFishLabel(['Lodowisko','Górskie jezioro','Kamieniczki','Zorza'][skateStage()],160,130,0x1A92,TFT_WHITE)}
+function stepSkate(){let dt=skateLast?Math.min(.12,(NOW-skateLast)/1000):.016;skateLast=NOW;if(skate.phase!==SKATE_RUN)return;skate.pressed=down;const n=Math.max(1,Math.round(dt/.02));for(let i=0;i<n&&skate.phase===SKATE_RUN;i++)stepSkating(dt/n)}
 function drawResultScene(){
   const t=animSeconds(),fish=fishing.kind===CATCH_FISH,c=fish?FISH_RAR_COLOR[FISH_KINDS[resultId].rar]:0x3CBB,cy=170;
   g.fillRect(0,0,320,480,mixColor(c,0xFFFF,.5));
@@ -1782,17 +3041,23 @@ function drawResultScene(){
   drawFishTitle(fish?FISH_RAR_NAME[FISH_KINDS[resultId].rar].toUpperCase()+'!':'Z DNA!',160,40,4,fish?c:0xC800)}
 function drawMenuScene(){
   drawFishBackdrop(place,fishTod(fishing.when));drawFishAir(place,fishTod(fishing.when),fishing.when);
-  if(screen==='wardrobe'){const t=animSeconds();g.fillEllipse(160,236,74,11,0x2A8F);drawKacper(160,234,1.22,look({outfit:outfit(),mood:trying>=0?1:0,armR:1.5+.2*Math.sin(t*6)}));return}
+  if(screen==='wardrobe'){
+    if(tab!==0){const t=animSeconds(),it=SHOP_ITEMS[trying];
+      if(tab===1){g.fillEllipse(160,236,74,11,0x2A8F);drawGirl(160,234,1.2,mlook({mood:trying>=0?1:0,armR:1.3+.2*Math.sin(t*6)}))}
+      else if(tab===2){g.fillEllipse(160,226,64,10,0x2A8F);drawBrownMole(160,224,1.35,false)}
+      else{g.fillRoundRect(52,48,216,178,24,0xF7BE);if(it){G.save();G.translate(160,137);G.scale(2.5,2.5);shopIcon(trying,0,0);G.restore()}else drawBigCatHead(160,140,CAT_EYES_HAPPY)}
+      return}const t=animSeconds();g.fillEllipse(160,236,74,11,0x2A8F);drawBoy(160,234,1.22,look({outfit:outfit(),mood:trying>=0?1:0,armR:1.5+.2*Math.sin(t*6)}));return}
   const w=Math.sin(animSeconds()*1.7)*3;drawFishAngler(240+w,352,0,place===WATER_ICE);drawFishBobber(240+w,352,.15+.1*Math.sin(animSeconds()*4))}
 function frame(t){requestAnimationFrame(frame);NOW=Math.round(t)+1000;ctx.setTransform(scale,0,0,scale,0,0);
   if(!fishing)fishing=newFishing();
-  if(screen==='game'){stepGame();if(screen==='game')drawFishingScene();else drawResultScene()}
+  if(screen==='skate'){stepSkate();drawSkate()}else if(screen==='skateEnd')drawSkate();
+  else if(screen==='game'){stepGame();if(screen==='game')drawFishingScene();else drawResultScene()}
   else if(screen==='result')drawResultScene();else drawMenuScene();
   g.clearClipRect()}
 function fit(){const w=innerWidth,h=$('app').clientHeight||innerHeight,k=Math.max(Math.min(w/320,h/480),Math.min(w/320,h/430)),d=Math.min(3,devicePixelRatio||1);cv.style.width=320*k+'px';cv.style.height=480*k+'px';cv.width=Math.round(320*k*d);cv.height=Math.round(480*k*d);scale=cv.width/320;for(const s in back)delete back[s]}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(screen==='game')press()});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(screen==='game')press();else if(screen==='skate')down=true});
 for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,release);
-addEventListener('keydown',e=>{if(e.key===' '&&screen==='game'){e.preventDefault();if(!e.repeat)press()}});addEventListener('keyup',e=>{if(e.key===' ')release()});
+addEventListener('keydown',e=>{if(e.key===' '&&(screen==='game'||screen==='skate')){e.preventDefault();if(screen==='skate')down=true;else if(!e.repeat)press()}});addEventListener('keyup',e=>{if(e.key===' ')release()});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',fit);try{tg.onEvent('viewportChanged',fit);tg.BackButton&&tg.BackButton.onClick(()=>open('menu'))}catch(e){}
 
@@ -1802,20 +3067,22 @@ function pic(key,w,h,draw){ // maly obrazek z tych samych rysunkow co gra
   if(pics[key])return pics[key];const c=document.createElement('canvas'),k=3;c.width=w*k;c.height=h*k;const o=G,s=scale;G=c.getContext('2d');G.setTransform(k,0,0,k,0,0);draw();G=o;scale=s;return pics[key]=c.toDataURL()}
 const fishPic=(id,dark)=>pic('f'+id+dark,130,74,()=>drawFish(68,FISH_KINDS[id].shape===8?50:38,.9*(FISH_KINDS[id].shape===8?.7:1),1,id,dark));
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e};
-const changed=()=>{const d=store.cur;return Object.keys(d.fish).length||d.earned||d.buy.length||d.worn||d.waters};
+const changed=()=>{const d=store.cur;return Object.keys(d.fish).length||d.earned||d.buy.length||d.worn||d.waters||d.skate};
 function refresh(){
   document.querySelectorAll('[data-coins]').forEach(e=>e.textContent=wallet()+' monet');
   const w=fishWhenNow(),sp=specialToday();
   $('now').textContent=`Teraz: ${whenText(w&1807)}. `+(sp>=0?`Dziś bierze ${FISH_KINDS[sp].name}!`:`Album: ${kinds()} z ${FISH_COUNT}.`)+(store.sent.length?' Poprzedni połów czeka, aż ramka go odbierze.':'');
   $('go').textContent='Zarzuć wędkę: '+FISH_WATER_NAME[place].toLowerCase();
+  $('goSkate').textContent=HERS>skateTop?`Lodowisko: ${RIVAL} ma ${HERS} pkt`:'Lodowisko'+(skateTop?`: Twój rekord ${skateTop}`:'');
   const n=Object.keys(store.cur.fish).length;$('send').disabled=!changed();
-  $('send').textContent=!changed()?'Nie ma jeszcze czego wysłać':(n?`Wyślij połów na ramkę (${n})`:'Zapisz zmiany na ramce')}
+  $('send').textContent=!changed()?'Nie ma jeszcze czego wysłać':(n?`Wyślij na ramkę`:'Zapisz zmiany na ramce')}
 function open(name){
   if(name==='game'){fishing=newFishing();fishing.phase=FISH_CAST;try{tg.BackButton.show()}catch(e){}}
+  else if(name==='skate'){skate=newSkate();skateLast=0;skateUp=0;skateLvl=1;down=false;try{tg.BackButton.show()}catch(e){}}
   else if(screen==='game'||screen==='result')fishing=newFishing();
   if(name==='menu')try{tg.BackButton.hide()}catch(e){}
   if(name!=='wardrobe'){trying=-1;worn=wornBase()}
-  screen=name;$('app').classList.toggle('play',name==='game');document.querySelectorAll('.sheet').forEach(s=>s.hidden=s.id!==name);
+  screen=name;$('app').classList.toggle('play',name==='game'||name==='skate');document.querySelectorAll('.sheet').forEach(s=>s.hidden=s.id!==name);
   if(name==='places')fillPlaces();if(name==='album')fillAlbum();if(name==='table')fillTable();if(name==='wardrobe')fillWardrobe();
   refresh()}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));
@@ -1839,28 +3106,47 @@ function fillTable(){
   const p=el('p','center');p.textContent=rows.length?'Punkt dostaje ten, kto ma cięższą sztukę danego gatunku.':'Jeszcze pusto. Pierwsza ryba otworzy tabelę.';box.append(p);
   const t=el('table'),h=el('tr','','<th>Ryba</th><th>Ty</th>'),th=el('th');th.textContent=RIVAL;h.append(th);t.append(h);
   for(const r of rows)t.append(el('tr','',`<td>${r[0]}</td><td class="${r[1]>r[2]?'win':''}">${r[1]?kg(r[1]):'-'}</td><td class="${r[2]>r[1]?'win':''}">${r[2]?kg(r[2]):'-'}</td>`));if(rows.length)box.append(t)}
+let tab=0;const TABS=['Ty',RIVAL,'Kret','Kot','Pokój'];
+const SHELF=[[['Ubrania',SL_KAC_BODY],['Czapki',SL_KAC_HAT],['Okulary',SL_KAC_EYES],['Do ręki i perfumy',SL_KAC_HAND]],[['Stroje',SL_MAR_BODY],['Na głowę',SL_MAR_HAT],['Okulary',SL_MAR_EYES],['Na szyję',SL_MAR_NECK],['Do ręki',SL_MAR_HAND]],[['Stroje',SL_MOLE_BODY],['Czapki',SL_MOLE_HAT],['Okulary',SL_MOLE_EYES],['Na szyję',SL_MOLE_NECK]],[['Czapki',SL_CAT_HAT],['Na szyję',SL_CAT_NECK],['Okulary',SL_CAT_EYES]],[['Ściany',SL_WALL],['Podłoga',SL_FLOOR],['Dywany',SL_RUG],['Obok legowiska',SL_LEFT],['Na ścianę',SL_PIC],['Światełka',SL_LIGHTS]]];
+function shopIcon(id,cx,cy){ // jak ikony w sklepiku na ramce
+  const it=SHOP_ITEMS[id],s=it.slot,a=it.art,o=trying,w=worn;worn=[-1,-1,-1,-1];trying=id;
+  if([SL_KAC_HAT,SL_MAR_HAT,SL_MOLE_HAT,SL_CAT_HAT].includes(s))drawHatArt(a,cx,cy+([HAT_PHONES,HAT_MUFFS].includes(a)?4:[HAT_FLOWERS,HAT_ROSES].includes(a)?6:14),[HAT_WIZARD,HAT_WITCH,HAT_SOMBRERO].includes(a)?17:20);
+  else if([SL_CAT_NECK,SL_MOLE_NECK,SL_MAR_NECK].includes(s)){if(a===NECK_CAPE){drawCape(cx,cy-18,19,38);drawNeckArt(a,cx,cy-16,12)}else drawNeckArt(a,cx,cy-12,24)}
+  else if([SL_CAT_EYES,SL_MOLE_EYES,SL_KAC_EYES,SL_MAR_EYES].includes(s))drawEyesArt(a,cx,cy,16,12);
+  else if(s===SL_MAR_BODY)drawGirl(cx,cy+27,.35,mlook({}));else if(s===SL_KAC_BODY)drawBoy(cx,cy+27,.34,look({}));else if(s===SL_MOLE_BODY)drawBrownMole(cx,cy+27,.55,false);
+  else if(s===SL_KAC_HAND||s===SL_MAR_HAND)drawHeldArt(a,cx,cy+(a===HOLD_BALLOON?50:a===HOLD_SWORD||a===HOLD_WAND?16:5),a===HOLD_BALLOON?.85:a===HOLD_SWORD?.7:1.1,1);
+  else if(s===SL_WALL){g.fillRect(cx-28,cy-24,56,48,0xFFF5);g.setClipRect(cx-28,cy-24,56,48);drawWallArt(a,cx-28,cy-24,56,48,0xFFF5,0xC800);g.clearClipRect()}
+  else if(s===SL_FLOOR){g.setClipRect(cx-30,cy-20,60,42);drawFloorArt(a,cx-30,cy-12,60,34);g.clearClipRect()}
+  else if(s===SL_RUG)drawRugArt(a,cx,cy,.4);else if(s===SL_LEFT)drawStandArt(a,cx,cy+25,.42);else if(s===SL_PIC)drawPicArt(a,cx,cy+(a===5?5:0),.62);else drawLightsArt(a,cx-34,cx+34,cy-10,.75);
+  trying=o;worn=w}
 function fillWardrobe(){
+  const tb=$('tabs');tb.textContent='';TABS.forEach((n,i)=>{const b=el('button');b.textContent=n;b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;trying=-1;$('wearList').scrollTop=0;fillWardrobe()};tb.append(b)});
   const box=$('wearList'),top=box.scrollTop;box.textContent='';
-  [['Ubrania',SL_KAC_BODY],['Czapki',SL_KAC_HAT],['Okulary',SL_KAC_EYES]].forEach(([n,slot])=>{box.append(el('h2','',n));const gr=el('div','grid');
-    for(const it of WARD){if(it.slot!==slot)continue;const b=el('button','cell'),on=worn[slot-SL_KAC_BODY]===it.id;
-      const src=pic('w'+it.id,90,60,()=>{const o=trying,w=worn;worn=[-1,-1,-1];trying=it.id;if(slot===SL_KAC_BODY)drawKacper(45,58,.36,look({}));else drawKacper(45,96,.66,look({}));trying=o;worn=w});
-      b.innerHTML=`<img alt="" src="${src}"><b>${it.name}</b>${on?'na sobie':owns(it.id)?'masz':it.price+' monet'}`;b.setAttribute('aria-pressed',trying===it.id);b.onclick=()=>{trying=it.id;fillWardrobe()};gr.append(b)}
+  SHELF[tab].forEach(([n,slot])=>{box.append(el('h2','',n));const gr=el('div','grid');
+    SHOP_ITEMS.forEach((it,id)=>{if(it.slot!==slot)return;const b=el('button','cell'),k=wearSlot(slot),on=k>=0&&worn[k]===id;
+      b.innerHTML=`<img alt="" src="${pic('s'+id,90,60,()=>shopIcon(id,45,31))}"><b>${it.name}</b>${on?'na sobie':owns(id)?'jest':it.price+' monet'}`;b.setAttribute('aria-pressed',trying===id);b.onclick=()=>{trying=id;fillWardrobe()};gr.append(b)});
     box.append(gr)});box.scrollTop=top;
-  const it=trying>=0?SHOP_ITEMS[trying]:null,on=it&&worn[it.slot-SL_KAC_BODY]===trying,d=$('wearDo');
-  d.disabled=!it||(!owns(trying)&&wallet()<it.price);d.textContent=!it?'Wybierz coś':on?'Zdejmij':owns(trying)?'Załóż':`Kup za ${it.price}`;
-  $('wearInfo').textContent=it?(!owns(trying)&&wallet()<it.price?`${it.name}: brakuje ${it.price-wallet()} monet`:it.name):'Dotknij, żeby przymierzyć.'}
-$('wearDo').onclick=()=>{const it=SHOP_ITEMS[trying],k=it.slot-SL_KAC_BODY,on=worn[k]===trying;if(!owns(trying))store.cur.buy.push(trying);worn[k]=on?-1:trying;store.cur.worn=worn.slice();save();if(on)trying=-1;fillWardrobe();refresh()};
+  const it=trying>=0?SHOP_ITEMS[trying]:null,k=it?wearSlot(it.slot):-1,on=k>=0&&worn[k]===trying,have=it&&owns(trying),d=$('wearDo'),less=it&&!have&&wallet()<it.price;
+  d.disabled=!it||less||(have&&k<0);d.textContent=!it?'Wybierz coś':have&&k<0?'Już tam jest':on?'Zdejmij':have?'Załóż':k<0?`Podaruj za ${it.price}`:`Kup za ${it.price}`;
+  $('wearInfo').textContent=it?(less?`${it.name}: brakuje ${it.price-wallet()} monet`:it.name):tab?'Kupujesz za swoje monety, a prezent trafia prosto na ramkę.':'Dotknij, żeby przymierzyć.'}
+$('wearDo').onclick=()=>{const it=SHOP_ITEMS[trying],k=wearSlot(it.slot);if(!owns(trying))store.cur.buy.push(trying);if(k>=0){const on=worn[k]===trying;worn[k]=on?-1:trying;store.cur.worn=worn.slice();if(on)trying=-1}save();buzz('success');fillWardrobe();refresh()};
 $('wearBack').onclick=()=>open('menu');
 $('send').onclick=()=>{
   const d=store.cur,sid=Math.max(Math.floor(Date.now()/1000),...store.sent.map(x=>x.sid+1));
-  const text=`KF1|${sid}|${d.earned}|${Object.entries(d.fish).map(([i,w])=>i+':'+w).join(',')}|${d.buy.join(',')}|${d.worn?d.worn.join('.'):''}|${d.waters}`;
+  const text=`KF1|${sid}|${d.earned}|${Object.entries(d.fish).map(([i,w])=>i+':'+w).join(',')}|${d.buy.join(',')}|${d.worn?d.worn.join('.'):''}|${d.waters}|${d.skate||0}`;
+  if(Q.get('il')&&Q.get('bot')){ // okno otwarte z wiadomosci: wynik wraca odnosnikiem, reszta czeka na przycisk pod polem
+    const link=`https://t.me/${Q.get('bot')}?start=KS1_${sid}_${d.earned}_${d.skate||0}`,rest={...d,earned:0,skate:0};
+    store.sent.push({...empty(),earned:d.earned,skate:d.skate||0,sid});store.cur=rest;save();open('sentBox');
+    $('sentText').textContent='W czacie naciśnij START, wtedy ramka zapisze wynik.'+(rest.buy.length||rest.worn||rest.waters||Object.keys(rest.fish).length?' Zakupy i ryby wyślij potem przyciskiem pod polem wiadomości.':'');
+    try{tg.openTelegramLink(link);setTimeout(()=>tg.close(),600)}catch(e){location.href=link}return}
   let ok=false;const before=JSON.stringify(store);
   if(tg&&tg.platform&&tg.platform!=='unknown'){store.sent.push({...d,sid});store.cur=empty();save();try{tg.sendData(text);ok=true}catch(e){store=JSON.parse(before);save()}}
   open('sentBox');$('sentText').textContent='Ramka zapisze połów, a okno zaraz się zamknie.';
   setTimeout(async()=>{ // Telegram nie zamknal okna: wynik wraca do niewyslanych
     store=JSON.parse(before);save();let c=false;try{await navigator.clipboard.writeText(text);c=true}catch(e){}
     $('sentText').textContent=(c?'Telegram nie przyjął połowu. Skopiowałem go, wklej do czatu z botem: ':'Telegram nie przyjął połowu. Wyślij botowi tę wiadomość: ')+text;refresh()},ok?2500:0)};
-fit();open('menu');requestAnimationFrame(frame);
+$('sSend').onclick=()=>$('send').onclick();
+fit();fishing=newFishing();open(Q.get('go')==='skate'?'skate':'menu');requestAnimationFrame(frame);
 </script>
 </body>
 </html>

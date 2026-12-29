@@ -1054,7 +1054,7 @@ function drawCatTail(x, y, d, wave) {
   const POINTS = [ [-15, -15], [-19, -17], [-22, -20], [-24, -24], [-25, -28], [-24, -32], [-22, -35] ];
   for (let i = 0; i < 7; i++) {
     let sway = (i > 2) ? wave * (i - 2) / 3 : 0;
-    g.fillCircle(x + d * (POINTS[i][0] + sway), y + POINTS[i][1], 3, (i % 2 == 0) ? CAT_ORANGE : CAT_CREAM);
+    g.fillCircle(x + d * (POINTS[i][0] + sway), y + POINTS[i][1], 3, (i % 2 === 0) ? CAT_ORANGE : CAT_CREAM);
   }
 }
 
@@ -1172,6 +1172,7 @@ function finishBowlGame(){
   $('again').hidden=!training&&!!SEED;$('end').hidden=false}
 function send(seed,s,m,c){
   const d=`KB1|${seed}|${s}|${m}|${c}`;let ok=false;
+  const U=new URLSearchParams(location.search);if(U.get('il')&&U.get('bot')){const link=`https://t.me/${U.get('bot')}?start=${d.replace(/\|/g,'_')}`;$('endText').textContent='W czacie naciśnij START, wtedy ramka zapisze wynik.';$('end').hidden=false;$('start').hidden=true;try{tg.disableClosingConfirmation&&tg.disableClosingConfirmation();tg.openTelegramLink(link);setTimeout(()=>tg.close(),600)}catch(e){location.href=link}return}
   try{if(tg&&tg.platform!=='unknown'){tg.disableClosingConfirmation&&tg.disableClosingConfirmation();tg.sendData(d);ok=true}}catch(e){}
   setTimeout(async()=>{let copied=false;try{await navigator.clipboard.writeText(d);copied=true}catch(e){}
     $('endText').textContent=(copied?'Skopiowałem wynik. Wklej go do czatu z botem: ':'Telegram nie przyjął wyniku. Wyślij botowi tę wiadomość: ')+d;$('end').hidden=false;$('start').hidden=true},ok?2500:0)}
