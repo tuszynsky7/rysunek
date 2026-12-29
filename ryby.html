@@ -49,6 +49,28 @@ td.win{color:var(--red);font-weight:800}
 .duel span{font-size:44px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
 .big{font-size:34px;font-weight:800;line-height:1.1;color:var(--red);font-variant-numeric:tabular-nums}
 .center{text-align:center}
+.kbox{position:absolute;inset:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding:10px 10px max(12px,env(safe-area-inset-bottom));color:#fff;background:linear-gradient(#3a7168,#28493f);overflow:hidden}
+.kbox[hidden]{display:none}
+.ktop{display:flex;align-items:center;gap:10px}.ktop canvas{width:64px;height:64px;border-radius:16px;background:#ffd9e2;border:3px solid #fff}.ktop.off canvas{filter:grayscale(.8) brightness(.8)}
+.ktop b{font-size:20px;display:block;line-height:1.1}.ktop small{color:#bfe6d6}.kscore{margin-left:auto;font-weight:800;font-size:18px;color:#ffe98f;font-variant-numeric:tabular-nums;text-align:right}
+.kbacks{height:44px;margin:8px 0 0 4px;position:relative}
+.kback,.kcard{border-radius:10px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.kback{background:#b33d63 radial-gradient(circle at 50% 50%,#ffb6cb 0 4px,transparent 5px) 0 0/14px 14px;width:28px;height:42px;position:absolute;border-width:2px;border-radius:6px}
+.ktable{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:26px;position:relative}
+.kdeck{width:76px;height:112px;position:relative;background:#b33d63 radial-gradient(circle at 50% 50%,#ffb6cb 0 5px,transparent 6px) 0 0/24px 24px;min-height:0;padding:0}.kdeck span{position:absolute;left:0;right:0;bottom:-28px;font-size:14px;font-weight:600;color:#cfe9df}
+.kcard{--c:#e2506c;position:relative;display:grid;place-items:center;background:var(--c);color:var(--c);width:66px;height:98px;min-height:0;padding:0;flex:none;font-weight:900}
+.kcard i{font-style:normal;background:#fff;border-radius:50%;width:70%;aspect-ratio:1;display:grid;place-items:center;font-size:30px;line-height:1}
+.kcard em{position:absolute;left:5px;top:3px;font-style:normal;color:#fff;font-size:14px}.kcard em+em{left:auto;top:auto;right:5px;bottom:3px}
+.kcard svg{width:62%;height:62%}
+.kcard.w{background:#30313f}.kcard.w i{border-radius:12px;color:#fff;background:conic-gradient(#ffcf5e 0 25%,#4c93d6 0 50%,#5db57c 0 75%,#e2506c 0);text-shadow:0 1px 4px #000}
+.kcard.big{width:102px;height:152px;border-width:5px;border-radius:16px;box-shadow:0 0 0 7px var(--glow),0 10px 26px rgba(0,0,0,.4);animation:kin .28s ease-out}.kcard.big i{font-size:46px}
+@keyframes kin{from{transform:translateY(-46px) rotate(-9deg);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.kcard.big{animation:none}}
+.kpend{position:absolute;right:6px;top:8px;background:#fff;color:#d3262c;font-weight:900;font-size:26px;border-radius:14px;padding:2px 12px}
+.kmsg{align-self:center;background:#fff;color:#28493f;border-radius:99px;padding:5px 16px;font-weight:700;margin:4px 0 8px;text-align:center;min-height:32px}
+.khand{display:flex;overflow-x:auto;padding:24px 4px 10px;gap:0;touch-action:pan-x;scrollbar-width:none;min-height:134px}.khand .kcard{margin-right:-14px;transition:transform .15s}.khand .kcard:last-child{margin-right:0}.khand::before,.khand::after{content:'';margin:auto}
+.khand .kcard.no{filter:brightness(.6) saturate(.6)}.khand .kcard.on{transform:translateY(-20px)}
+.kact{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kact button.second{background:#e2f2ea}.kpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpick button{height:64px;border:4px solid #fff}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 4px;padding:0 16px;scrollbar-width:none;touch-action:pan-x}
 .tabs button{width:auto;flex:none;min-height:42px;padding:4px 14px;background:#e2eef4;color:var(--ink);border-radius:99px;font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -58,7 +80,7 @@ td.win{color:var(--red);font-weight:800}
 <div id="app"><canvas id="c" aria-label="Łowienie. Dotknij, aby zarzucić, dotknij, gdy spławik zniknie, a potem trzymaj palec, by podnosić pasek."></canvas>
 <section class="sheet" id="menu"><div class="head"><h1>Gramy!</h1><div class="coins" data-coins></div></div>
   <p id="now"></p>
-  <div class="stack"><button data-open="skate" id="goSkate"></button><button id="go"></button></div>
+  <div class="stack"><button data-open="cards" id="goCards">Karty na żywo</button><button data-open="skate" id="goSkate"></button><button id="go"></button></div>
   <div class="row"><button class="second" data-open="places">Łowisko</button><button class="second" data-open="album">Album</button><button class="second" data-open="table">Rekordy</button></div>
   <div class="stack"><button class="second" data-open="wardrobe">Sklepik i szafa</button><button id="send"></button></div>
 </section>
@@ -68,6 +90,14 @@ td.win{color:var(--red);font-weight:800}
 <section class="sheet" id="wardrobe" hidden style="height:60%"><div class="head"><h1>Sklepik</h1><div class="coins" data-coins></div></div><div class="tabs" id="tabs"></div><p id="wearInfo">Dotknij, żeby przymierzyć.</p><div class="scroll" id="wearList"></div><div class="row" style="grid-template-columns:1fr 1fr"><button id="wearDo"></button><button class="second" id="wearBack">Wróć</button></div></section>
 <section class="sheet center" id="result" hidden><h1 id="rName"></h1><div class="big" id="rWeight"></div><p id="rText"></p><div class="stack"><button id="again">Łów dalej</button><button class="second" data-open="menu">Do menu</button></div></section>
 <section class="sheet center" id="skateEnd" hidden><h1 id="sTitle"></h1><div class="big" id="sScore"></div><p id="sText"></p><div class="stack"><button data-open="skate">Jeszcze raz</button><button class="second" id="sSend">Wyślij wynik na ramkę</button><button class="second" data-open="menu">Do menu</button></div></section>
+<section class="kbox" id="cards" hidden>
+ <div class="ktop" id="kTop"><canvas id="kFace" width="192" height="192"></canvas><div><b id="kName"></b><small id="kState"></small></div><div class="kscore" id="kScore"></div></div>
+ <div class="kbacks" id="kBacks" aria-hidden="true"></div>
+ <div class="ktable" id="kTable"></div>
+ <div class="kmsg" id="kMsg" aria-live="polite"></div>
+ <div class="khand" id="kHand"></div>
+ <div id="kAct"></div>
+</section>
 <section class="sheet center" id="sentBox" hidden><h1>Wysyłam…</h1><p id="sentText"></p><div class="stack"><button class="second" data-open="menu">Wróć</button></div></section>
 </div>
 <script>
@@ -454,11 +484,13 @@ const SHOP_ITEMS=[{slot:SL_CAT_HAT,art:HAT_BOWLER,price:40,name:"kapelusz"},
 {slot:SL_KAC_BODY,art:26,price:55,name:"na basen"},
 {slot:SL_KAC_BODY,art:27,price:90,name:"na szlak"},
 {slot:SL_KAC_HAT,art:HAT_SKI,price:75,name:"czapka i gogle"},
-{slot:SL_KAC_HAT,art:HAT_SWIM,price:30,name:"czepek i okularki"}];
+{slot:SL_KAC_HAT,art:HAT_SWIM,price:30,name:"czepek i okularki"},
+{slot:SL_MAR_BODY,art:63,price:70,name:"na siłownię"},
+{slot:SL_MAR_BODY,art:64,price:75,name:"liliowy trening"}];
 const BOY_OUTFITS=[{pattern:KP_BELLY,hood:KH_DINO,back:KB_TAIL,top:0x4D49,trim:0xCF0F,pants:0x4D49,shoes:0x33A6},{pattern:KP_SPOTS,hood:KH_COW,back:KB_TAIL,top:0xFFFF,trim:0x2104,pants:0xFFFF,shoes:0x4208},{pattern:KP_BELLY,hood:KH_SHARK,back:KB_NONE,top:0x5C76,trim:0xFFFF,pants:0x5C76,shoes:0x4371},{pattern:KP_STRIPES,hood:KH_BEE,back:KB_WINGS,top:0xFE40,trim:0x2104,pants:0x2104,shoes:0x2104},{pattern:KP_PRICKLES,hood:KH_CACTUS,back:KB_NONE,top:0x3D0A,trim:0xCFF3,pants:0x3D0A,shoes:0xC3A6},{pattern:KP_NONE,hood:KH_BANANA,back:KB_NONE,top:0xFF08,trim:0xD5E4,pants:0xFF08,shoes:0x8A64},{pattern:KP_BELLY,hood:KH_FROG,back:KB_NONE,top:0x6E69,trim:0xDFF2,pants:0x6E69,shoes:0x4D05},{pattern:KP_PAWS,hood:KH_CAT,back:KB_TAIL,top:0x4208,trim:0xFDB6,pants:0x4208,shoes:0x2104},{pattern:KP_SEEDS,hood:KH_NONE,back:KB_NONE,top:0xE8E8,trim:0x2104,pants:0x3D08,shoes:0xFFFF},{pattern:KP_EMBLEM,hood:KH_NONE,back:KB_CAPE,top:0x1A97,trim:0xF800,pants:0x1A97,shoes:0xF800},{pattern:KP_STARS,hood:KH_NONE,back:KB_CAPE,top:0x4013,trim:0xFEA0,pants:0x4013,shoes:0x2104},{pattern:KP_VEST,hood:KH_NONE,back:KB_CAPE,top:0xFFFF,trim:0x9003,pants:0x2104,shoes:0x2104},{pattern:KP_PLATE,hood:KH_NONE,back:KB_NONE,top:0xBDF7,trim:0x7BEF,pants:0x9CF3,shoes:0x7BEF},{pattern:KP_BONES,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xFFFF,pants:0x2104,shoes:0xFFFF},{pattern:KP_STRIPES,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x1A92,pants:0x3186,shoes:0x5A27},{pattern:KP_PLAID,hood:KH_NONE,back:KB_NONE,top:0xB945,trim:0x2104,pants:0x3A6E,shoes:0xC3A6},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0x2104,trim:0xC618,pants:0x3A6E,shoes:0x2104},{pattern:KP_CUP,hood:KH_NONE,back:KB_NONE,top:0xA5EF,trim:0x6C89,pants:0xEF5C,shoes:0xFFFF},{pattern:KP_APRON,hood:KH_NONE,back:KB_NONE,top:0xFFFF,trim:0x3B2B,pants:0x3186,shoes:0x2104},{pattern:KP_SWIM,hood:KH_NONE,back:KB_NONE,top:0x5E9B,trim:0xFFFF,pants:0xFB20,shoes:0x1A92},{pattern:KP_ZIP,hood:KH_NONE,back:KB_NONE,top:0xFB20,trim:0x2104,pants:0x4A49,shoes:0x8A64}];
 const BOY_WEIRD_FIRST=7;
 const WEAR_SPOTS=[ [ -17, 62 ], [ 15, 57 ], [ -3, 48 ], [ -19, 41 ], [ 18, 38 ], [ 4, 34 ], [ 5, 65 ], [ -10, 55 ], [ 10, 46 ] ];
-const GIRL_OUTFITS=[{cut:CUT_SWEATER,pattern:PAT_RIBS,extra:EX_PEARLS | EX_GOLF,top:0xC593,trim:0xA48F,pants:0x3A6E,shoe:0xFFFF},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR,top:0xF75A,trim:0xD655,pants:0x3186,shoe:0x7AA7},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT | EX_GOLF,top:0x2104,trim:0x4209,pants:0x2967,shoe:0x2104},{cut:CUT_DRESS,pattern:PAT_NONE,extra:EX_PENDANT,top:0xC8E6,trim:0x9085,pants:0,shoe:0xC8E6},{cut:CUT_SWEATER,pattern:PAT_HEARTS,extra:0,top:0xFDF9,trim:0xF475,pants:0xFDF9,shoe:0xFF9E},{cut:CUT_DRESS,pattern:PAT_FLOWERS,extra:0,top:0xFF0D,trim:0xF5C7,pants:0,shoe:0xFFFF},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_FUR | EX_TIGHTS,top:0xC8A4,trim:0xFFFF,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_LACE,extra:EX_CHOKER | EX_LACING,top:0x1883,trim:0x800A,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_NONE,extra:EX_CAPE | EX_CHOKER | EX_LACING,top:0x2104,trim:0xB003,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_PLAID,extra:EX_CHOKER | EX_TIGHTS,top:0x2104,trim:0x7013,pants:0x4010,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_BUTTONS,extra:EX_CHOKER | EX_TIGHTS,top:0x2125,trim:0xC618,pants:0x2104,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BONES,extra:0,top:0x2104,trim:0xFFFF,pants:0x2104,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_LACE,extra:EX_BAT | EX_CHOKER | EX_TIGHTS,top:0x2908,trim:0x9815,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_LACE,extra:EX_PENDANT | EX_LACING,top:0x7007,trim:0xFE36,pants:0,shoe:0x4004},{cut:CUT_LONG_DRESS,pattern:PAT_STARS,extra:EX_CHOKER | EX_TIGHTS,top:0x380D,trim:0xFEA0,pants:0,shoe:0x2104},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_COLLAR | EX_TIGHTS,top:0x2104,trim:0xFFFF,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_LACING | EX_CHOKER | EX_TIGHTS,top:0xFFFF,trim:0x2104,pants:0x2104,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PEARLS,top:0xFD79,trim:0xFFFF,pants:0,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_STRIPES,extra:EX_STRAPS,top:0xFFFF,trim:0xE8E4,pants:0x3B72,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_NONE,extra:EX_CROSSBAG,top:0xFC97,trim:0xD9F0,pants:0x3A6E,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_STARS,extra:EX_PENDANT,top:0x9E7F,trim:0xFFFF,pants:0,shoe:0xFFFF},{cut:CUT_SKIRT,pattern:PAT_STRIPES,extra:EX_COLLAR,top:0xFFFF,trim:0x1A92,pants:0x1A92,shoe:0xC8E6},{cut:CUT_SKIRT,pattern:PAT_PLAID,extra:EX_GOLF | EX_TIGHTS,top:0xF6F4,trim:0x8A22,pants:0xC3A6,shoe:0x7AA7},{cut:CUT_COAT,pattern:PAT_BUTTONS,extra:EX_PEARLS | EX_TIGHTS,top:0xD5F1,trim:0x7AA7,pants:0x3186,shoe:0x7AA7},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PENDANT,top:0x10AB,trim:0xFEE8,pants:0,shoe:0xFEA0},{cut:CUT_DRESS,pattern:PAT_FLOWERS,extra:EX_FAIRY,top:0x7EED,trim:0xFB56,pants:0,shoe:0x3D28},{cut:CUT_SWEATER,pattern:PAT_NONE,extra:EX_HELMET,top:0xEF7D,trim:0x3C9F,pants:0xEF7D,shoe:0xB5D7},{cut:CUT_SWEATER,pattern:PAT_STRIPES,extra:EX_FUR,top:0xE4E7,trim:0xB363,pants:0xE4E7,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BUTTONS,extra:0,top:0x4C5A,trim:0xDE8B,pants:0x4C5A,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_STRIPES,extra:EX_PEARLS,top:0xFFFF,trim:0xF810,pants:0,shoe:0xF810},{cut:CUT_TOP,pattern:PAT_HEARTS,extra:EX_CROSSBAG,top:0xFFFF,trim:0xF800,pants:0x3A6E,shoe:0xF800},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR,top:0xFBB4,trim:0xE2CF,pants:0x3186,shoe:0xFFFF},{cut:CUT_GOWN,pattern:PAT_FLOWERS,extra:EX_PEARLS,top:0xFFFF,trim:0xF6D7,pants:0,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_HEARTS,extra:EX_FUR | EX_PENDANT,top:0xA5EF,trim:0xEFFA,pants:0xEF5C,shoe:0x6C89},{cut:CUT_DRESS,pattern:PAT_STRIPES,extra:EX_FAIRY | EX_TIGHTS,top:0xFE40,trim:0x2104,pants:0,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_COW,extra:EX_FUR,top:0xFFFF,trim:0xFDB6,pants:0xFFFF,shoe:0x4208},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:EX_PENDANT,top:0xE6D8,trim:0xCDD4,pants:0xE6D8,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xFFFF,trim:0xEF5C,pants:0xD634,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0xD634,trim:0xFFFF,pants:0x6496,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_VEST,extra:0,top:0xF75A,trim:0xB5B6,pants:0x2104,shoe:0xB3E9},{cut:CUT_DRESS,pattern:PAT_BOWS,extra:EX_PEARLS,top:0xFE79,trim:0xF810,pants:0,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xAE53,trim:0x8D6F,pants:0xAE53,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:0,top:0xFD99,trim:0xF492,pants:0xFD99,shoe:0xB3E9},{cut:CUT_SKIRT,pattern:PAT_BLAZER,extra:EX_PEARLS,top:0xCD9C,trim:0xFFFF,pants:0xFFFF,shoe:0xFFFF},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_PENDANT,top:0xF6F4,trim:0xE5CF,pants:0,shoe:0xE5CF},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_COLLAR,top:0xFFFF,trim:0x2C86,pants:0xFFFF,shoe:0xFFFF},{cut:CUT_SKIRT,pattern:PAT_HEARTS,extra:EX_CHOKER,top:0xFBB4,trim:0xFFFF,pants:0x7D9B,shoe:0xFFFF},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PENDANT,top:0x0B49,trim:0x3D4F,pants:0,shoe:0xFEA0},{cut:CUT_SWEATER,pattern:PAT_BUTTONS,extra:EX_FUR | EX_CROSSBAG,top:0x9C0C,trim:0xF75A,pants:0x2104,shoe:0xB3E9},{cut:CUT_SWIM,pattern:PAT_NONE,extra:0,top:0x1A92,trim:0xFFFF,pants:0x1A92,shoe:0xF810},{cut:CUT_SWIM,pattern:PAT_STRIPES,extra:0,top:0xFFFF,trim:0xE8E4,pants:0xE8E4,shoe:0xFFFF},{cut:CUT_SWIM,pattern:PAT_FLOWERS,extra:0,top:0x5E9B,trim:0xFFE0,pants:0x3D17,shoe:0xFFE0},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:0,top:0x2146,trim:0x05B6,pants:0x2146,shoe:0x05B6},{cut:CUT_LONG_DRESS,pattern:PAT_FLOWERS,extra:0,top:0xFBEC,trim:0xFFE0,pants:0,shoe:0xD5F1},{cut:CUT_COAT,pattern:PAT_BLAZER,extra:0,top:0xEF9F,trim:0xBDF7,pants:0xEF9F,shoe:0xFDB6},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:EX_PACK,top:0x2D53,trim:0xFD20,pants:0x4A49,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_PACK | EX_FUR,top:0xD0E4,trim:0xA0A3,pants:0x2945,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NORDIC,extra:EX_FUR,top:0xFFFF,trim:0xF9B4,pants:0xFD99,shoe:0xEF7D},{cut:CUT_SWEATER,pattern:PAT_NORDIC,extra:EX_PACK,top:0x1A6E,trim:0xFFFF,pants:0x5ACB,shoe:0x8A64},{cut:CUT_SKIRT,pattern:PAT_FLOWERS,extra:EX_LACING,top:0xFFFF,trim:0xF9A6,pants:0xC8A4,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR | EX_PACK,top:0xCDF9,trim:0xAC56,pants:0xFFFF,shoe:0xEF7D},{cut:CUT_SKIRT,pattern:PAT_BLAZER,extra:EX_PEARLS | EX_TIGHTS,top:0x19CC,trim:0xFFFF,pants:0x19CC,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0x2125,trim:0xFFFF,pants:0x2125,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PEARLS,top:0xD5F1,trim:0xFFFF,pants:0xD5F1,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0x9025,trim:0xFFFF,pants:0x9025,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_NONE,extra:EX_JABOT | EX_TIGHTS,top:0x2104,trim:0x2C86,pants:0x2104,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_NONE,extra:EX_JABOT | EX_TIGHTS,top:0x2104,trim:0x7013,pants:0x2104,shoe:0x2104},{cut:CUT_DRESS,pattern:PAT_NONE,extra:EX_PEARLS | EX_TIGHTS,top:0x2104,trim:0x4208,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_COLLAR | EX_TIGHTS,top:0xBE9F,trim:0xFFFF,pants:0x2104,shoe:0x2104}];
+const GIRL_OUTFITS=[{cut:CUT_SWEATER,pattern:PAT_RIBS,extra:EX_PEARLS | EX_GOLF,top:0xC593,trim:0xA48F,pants:0x3A6E,shoe:0xFFFF},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR,top:0xF75A,trim:0xD655,pants:0x3186,shoe:0x7AA7},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT | EX_GOLF,top:0x2104,trim:0x4209,pants:0x2967,shoe:0x2104},{cut:CUT_DRESS,pattern:PAT_NONE,extra:EX_PENDANT,top:0xC8E6,trim:0x9085,pants:0,shoe:0xC8E6},{cut:CUT_SWEATER,pattern:PAT_HEARTS,extra:0,top:0xFDF9,trim:0xF475,pants:0xFDF9,shoe:0xFF9E},{cut:CUT_DRESS,pattern:PAT_FLOWERS,extra:0,top:0xFF0D,trim:0xF5C7,pants:0,shoe:0xFFFF},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_FUR | EX_TIGHTS,top:0xC8A4,trim:0xFFFF,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_LACE,extra:EX_CHOKER | EX_LACING,top:0x1883,trim:0x800A,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_NONE,extra:EX_CAPE | EX_CHOKER | EX_LACING,top:0x2104,trim:0xB003,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_PLAID,extra:EX_CHOKER | EX_TIGHTS,top:0x2104,trim:0x7013,pants:0x4010,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_BUTTONS,extra:EX_CHOKER | EX_TIGHTS,top:0x2125,trim:0xC618,pants:0x2104,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BONES,extra:0,top:0x2104,trim:0xFFFF,pants:0x2104,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_LACE,extra:EX_BAT | EX_CHOKER | EX_TIGHTS,top:0x2908,trim:0x9815,pants:0,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_LACE,extra:EX_PENDANT | EX_LACING,top:0x7007,trim:0xFE36,pants:0,shoe:0x4004},{cut:CUT_LONG_DRESS,pattern:PAT_STARS,extra:EX_CHOKER | EX_TIGHTS,top:0x380D,trim:0xFEA0,pants:0,shoe:0x2104},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_COLLAR | EX_TIGHTS,top:0x2104,trim:0xFFFF,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_LACING | EX_CHOKER | EX_TIGHTS,top:0xFFFF,trim:0x2104,pants:0x2104,shoe:0x2104},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PEARLS,top:0xFD79,trim:0xFFFF,pants:0,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_STRIPES,extra:EX_STRAPS,top:0xFFFF,trim:0xE8E4,pants:0x3B72,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_NONE,extra:EX_CROSSBAG,top:0xFC97,trim:0xD9F0,pants:0x3A6E,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_STARS,extra:EX_PENDANT,top:0x9E7F,trim:0xFFFF,pants:0,shoe:0xFFFF},{cut:CUT_SKIRT,pattern:PAT_STRIPES,extra:EX_COLLAR,top:0xFFFF,trim:0x1A92,pants:0x1A92,shoe:0xC8E6},{cut:CUT_SKIRT,pattern:PAT_PLAID,extra:EX_GOLF | EX_TIGHTS,top:0xF6F4,trim:0x8A22,pants:0xC3A6,shoe:0x7AA7},{cut:CUT_COAT,pattern:PAT_BUTTONS,extra:EX_PEARLS | EX_TIGHTS,top:0xD5F1,trim:0x7AA7,pants:0x3186,shoe:0x7AA7},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PENDANT,top:0x10AB,trim:0xFEE8,pants:0,shoe:0xFEA0},{cut:CUT_DRESS,pattern:PAT_FLOWERS,extra:EX_FAIRY,top:0x7EED,trim:0xFB56,pants:0,shoe:0x3D28},{cut:CUT_SWEATER,pattern:PAT_NONE,extra:EX_HELMET,top:0xEF7D,trim:0x3C9F,pants:0xEF7D,shoe:0xB5D7},{cut:CUT_SWEATER,pattern:PAT_STRIPES,extra:EX_FUR,top:0xE4E7,trim:0xB363,pants:0xE4E7,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BUTTONS,extra:0,top:0x4C5A,trim:0xDE8B,pants:0x4C5A,shoe:0xFFFF},{cut:CUT_DRESS,pattern:PAT_STRIPES,extra:EX_PEARLS,top:0xFFFF,trim:0xF810,pants:0,shoe:0xF810},{cut:CUT_TOP,pattern:PAT_HEARTS,extra:EX_CROSSBAG,top:0xFFFF,trim:0xF800,pants:0x3A6E,shoe:0xF800},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR,top:0xFBB4,trim:0xE2CF,pants:0x3186,shoe:0xFFFF},{cut:CUT_GOWN,pattern:PAT_FLOWERS,extra:EX_PEARLS,top:0xFFFF,trim:0xF6D7,pants:0,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_HEARTS,extra:EX_FUR | EX_PENDANT,top:0xA5EF,trim:0xEFFA,pants:0xEF5C,shoe:0x6C89},{cut:CUT_DRESS,pattern:PAT_STRIPES,extra:EX_FAIRY | EX_TIGHTS,top:0xFE40,trim:0x2104,pants:0,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_COW,extra:EX_FUR,top:0xFFFF,trim:0xFDB6,pants:0xFFFF,shoe:0x4208},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:EX_PENDANT,top:0xE6D8,trim:0xCDD4,pants:0xE6D8,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xFFFF,trim:0xEF5C,pants:0xD634,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0xD634,trim:0xFFFF,pants:0x6496,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_VEST,extra:0,top:0xF75A,trim:0xB5B6,pants:0x2104,shoe:0xB3E9},{cut:CUT_DRESS,pattern:PAT_BOWS,extra:EX_PEARLS,top:0xFE79,trim:0xF810,pants:0,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xAE53,trim:0x8D6F,pants:0xAE53,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:0,top:0xFD99,trim:0xF492,pants:0xFD99,shoe:0xB3E9},{cut:CUT_SKIRT,pattern:PAT_BLAZER,extra:EX_PEARLS,top:0xCD9C,trim:0xFFFF,pants:0xFFFF,shoe:0xFFFF},{cut:CUT_LONG_DRESS,pattern:PAT_NONE,extra:EX_PENDANT,top:0xF6F4,trim:0xE5CF,pants:0,shoe:0xE5CF},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_COLLAR,top:0xFFFF,trim:0x2C86,pants:0xFFFF,shoe:0xFFFF},{cut:CUT_SKIRT,pattern:PAT_HEARTS,extra:EX_CHOKER,top:0xFBB4,trim:0xFFFF,pants:0x7D9B,shoe:0xFFFF},{cut:CUT_GOWN,pattern:PAT_STARS,extra:EX_PENDANT,top:0x0B49,trim:0x3D4F,pants:0,shoe:0xFEA0},{cut:CUT_SWEATER,pattern:PAT_BUTTONS,extra:EX_FUR | EX_CROSSBAG,top:0x9C0C,trim:0xF75A,pants:0x2104,shoe:0xB3E9},{cut:CUT_SWIM,pattern:PAT_NONE,extra:0,top:0x1A92,trim:0xFFFF,pants:0x1A92,shoe:0xF810},{cut:CUT_SWIM,pattern:PAT_STRIPES,extra:0,top:0xFFFF,trim:0xE8E4,pants:0xE8E4,shoe:0xFFFF},{cut:CUT_SWIM,pattern:PAT_FLOWERS,extra:0,top:0x5E9B,trim:0xFFE0,pants:0x3D17,shoe:0xFFE0},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:0,top:0x2146,trim:0x05B6,pants:0x2146,shoe:0x05B6},{cut:CUT_LONG_DRESS,pattern:PAT_FLOWERS,extra:0,top:0xFBEC,trim:0xFFE0,pants:0,shoe:0xD5F1},{cut:CUT_COAT,pattern:PAT_BLAZER,extra:0,top:0xEF9F,trim:0xBDF7,pants:0xEF9F,shoe:0xFDB6},{cut:CUT_SWEATER,pattern:PAT_ZIP,extra:EX_PACK,top:0x2D53,trim:0xFD20,pants:0x4A49,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_PACK | EX_FUR,top:0xD0E4,trim:0xA0A3,pants:0x2945,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NORDIC,extra:EX_FUR,top:0xFFFF,trim:0xF9B4,pants:0xFD99,shoe:0xEF7D},{cut:CUT_SWEATER,pattern:PAT_NORDIC,extra:EX_PACK,top:0x1A6E,trim:0xFFFF,pants:0x5ACB,shoe:0x8A64},{cut:CUT_SKIRT,pattern:PAT_FLOWERS,extra:EX_LACING,top:0xFFFF,trim:0xF9A6,pants:0xC8A4,shoe:0x8A64},{cut:CUT_PUFFER,pattern:PAT_NONE,extra:EX_FUR | EX_PACK,top:0xCDF9,trim:0xAC56,pants:0xFFFF,shoe:0xEF7D},{cut:CUT_SKIRT,pattern:PAT_BLAZER,extra:EX_PEARLS | EX_TIGHTS,top:0x19CC,trim:0xFFFF,pants:0x19CC,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0x2125,trim:0xFFFF,pants:0x2125,shoe:0x2104},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PEARLS,top:0xD5F1,trim:0xFFFF,pants:0xD5F1,shoe:0xFFFF},{cut:CUT_SWEATER,pattern:PAT_BLAZER,extra:EX_PENDANT,top:0x9025,trim:0xFFFF,pants:0x9025,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_NONE,extra:EX_JABOT | EX_TIGHTS,top:0x2104,trim:0x2C86,pants:0x2104,shoe:0x2104},{cut:CUT_COAT,pattern:PAT_NONE,extra:EX_JABOT | EX_TIGHTS,top:0x2104,trim:0x7013,pants:0x2104,shoe:0x2104},{cut:CUT_DRESS,pattern:PAT_NONE,extra:EX_PEARLS | EX_TIGHTS,top:0x2104,trim:0x4208,pants:0,shoe:0x2104},{cut:CUT_SKIRT,pattern:PAT_NONE,extra:EX_COLLAR | EX_TIGHTS,top:0xBE9F,trim:0xFFFF,pants:0x2104,shoe:0x2104},{cut:CUT_TOP,pattern:PAT_NONE,extra:0,top:0xFD99,trim:0xFFFF,pants:0xCB73,shoe:0xFFFF},{cut:CUT_TOP,pattern:PAT_NONE,extra:EX_PENDANT,top:0xB59C,trim:0xFFFF,pants:0x94D9,shoe:0xFFFF}];
 const GIRL_SHOP_FIRST=6,SKATE_THINGS=16,NECK_NONE_=0;
 const SKATE_STEPS=[ 40, 90, 160, 260 ];
 let boyClipOn=false;const boyClip=[0,0,0,0];let sideCatDir=1;const lookLevel=1;
@@ -473,7 +505,7 @@ function fishFits(f, when) {
 }
 
 function fishBarHalf(rar, rod) {
-  return 0.150 - rar * 0.014 + rod * 0.013;
+  return 0.150 - rar * 0.014 + rod * 0.013 + gymPower(2) * 0.004;
 }
 
 function rollFish(water, when, power, bait, rod, lucky) {
@@ -1775,7 +1807,21 @@ function drawGirl(x, foot, k, o) {
   }
 
   // Nogi i buty
-  if (gown) {
+  if (o.legs > 0) {
+    let low = o.legs == 2 ? 0.0 : o.bend * 20.0;
+    for (let s = -1; s <= 1; s += 2) {
+      let kneeX = s * (9 + 14 * o.bend), kneeY = 19 + low * 0.55, footX = s * 11.0, footY = low + 5;
+      if (o.legs == 2) {
+        let lift = Math.max(0.0, Math.sin(o.bend * 2 * Math.PI + (s > 0 ? Math.PI : 0))) * 13.0;
+        kneeX = s * 9.0; kneeY = 19 + lift * 0.6; footX = s * 9.0; footY = 5 + lift;
+      } else if (o.legs == 3 && s > 0) {
+        kneeX = 17; kneeY = 13 + low * 0.35; footX = 31; footY = 31 + low * 0.9 - o.bend * 4;
+      }
+      L(s * 8, 32, kneeX, kneeY, 6.4, f.pants);
+      L(kneeX, kneeY, footX, footY + 3, 5.2, f.pants);
+      E(footX + s, footY - 1, 10, 5.2, f.shoe);
+    }
+  } else if (gown) {
     for (let s = -1; s <= 1; s += 2) E(s * 9, 3, 9, 4, f.shoe);
   } else {
     if (flared) for (let s = -1; s <= 1; s += 2) R(s * 8 - 4.5, 34, 9, 30, 3, (ex & EX_TIGHTS) ? 0x2945 : SKIN);
@@ -2569,7 +2615,7 @@ function addSkateThing(kind, x) {
 }
 
 function stepSkating(dt) {
-  let speed = Math.min(1.25, 0.40 + skate.dist / 4000.0) * (skate.fall > 0 ? 0.35 : (skate.star > 0 ? 1.25 : 1.0));
+  let speed = Math.min(1.25, 0.40 + skate.dist / 4000.0 * (1.0 - gymPower(0) * 0.025)) * (skate.fall > 0 ? 0.35 : (skate.star > 0 ? 1.25 : 1.0));
   skate.dist += speed * dt * 60.0;
   skate.safe = Math.max(0.0, skate.safe - dt);
   skate.fall = Math.max(0.0, skate.fall - dt);
@@ -2796,6 +2842,8 @@ function arcadeCoins(score, steps, perCoin) {
   }
   return score > 0 ? 1 + Math.trunc(total / perCoin) : 0;
 }
+
+const GYMV = (Q.get('gy') || '').split('.').map(Number), gymPower = i => GYMV[i] || 0;
 
 const skateStage = () => Math.trunc(skate.dist / 520) % 4;
 
@@ -3082,7 +3130,8 @@ function open(name){
   else if(screen==='game'||screen==='result')fishing=newFishing();
   if(name==='menu')try{tg.BackButton.hide()}catch(e){}
   if(name!=='wardrobe'){trying=-1;worn=wornBase()}
-  screen=name;$('app').classList.toggle('play',name==='game'||name==='skate');document.querySelectorAll('.sheet').forEach(s=>s.hidden=s.id!==name);
+  screen=name;$('app').classList.toggle('play',name==='game'||name==='skate');document.querySelectorAll('.sheet,.kbox').forEach(s=>s.hidden=s.id!==name);
+  if(name==='cards')kStart();else kStop();
   if(name==='places')fillPlaces();if(name==='album')fillAlbum();if(name==='table')fillTable();if(name==='wardrobe')fillWardrobe();
   refresh()}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));
@@ -3145,8 +3194,73 @@ $('send').onclick=()=>{
   setTimeout(async()=>{ // Telegram nie zamknal okna: wynik wraca do niewyslanych
     store=JSON.parse(before);save();let c=false;try{await navigator.clipboard.writeText(text);c=true}catch(e){}
     $('sentText').textContent=(c?'Telegram nie przyjął połowu. Skopiowałem go, wklej do czatu z botem: ':'Telegram nie przyjął połowu. Wyślij botowi tę wiadomość: ')+text;refresh()},ok?2500:0)};
+// --- karty na zywo: stol trzyma ramka, tu widac tylko swoje karty ---
+const KTONE=['#e2506c','#ffcf5e','#5db57c','#4c93d6','#30313f'],KNAME=['czerwony','żółty','zielony','niebieski'],HOSTS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const ROOM=Q.get('r')||'',KEYHEX=Q.get('ky')||'';
+let kState=null,kSeen=0,kSel=[],kColoring=false,kSocks=[],kTimer=0,kKey=null,kPending=null,kErr='',kFaceMood=-1,kShown='';
+const enc=new TextEncoder,dec=new TextDecoder,cat8=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const mStr=s=>{const b=enc.encode(s);return cat8([b.length>>8,b.length&255],b)},mPack=(h,b)=>{const l=[];let n=b.length;do{l.push(n%128|(n>127?128:0));n=Math.floor(n/128)}while(n>0);return cat8([h],l,b)};
+function kConnect(i){
+  if(screen!=='cards')return;let ws,buf=new Uint8Array(0);
+  try{ws=new WebSocket(HOSTS[i],'mqtt')}catch(e){return}
+  ws.binaryType='arraybuffer';ws.ready=false;kSocks[i]=ws;
+  ws.onopen=()=>ws.send(mPack(0x10,cat8(mStr('MQTT'),[4,2,0,40],mStr('krp'+Math.random().toString(16).slice(2,12)))));
+  ws.onclose=()=>{ws.ready=false;if(kSocks[i]===ws&&screen==='cards')setTimeout(()=>kConnect(i),2500)};
+  ws.onmessage=e=>{buf=cat8(buf,new Uint8Array(e.data));
+    for(;;){let n=0,at=1,sh=0,ok=false;while(at<buf.length&&at<5){n|=(buf[at]&127)<<sh;sh+=7;if(!(buf[at++]&128)){ok=true;break}}if(!ok||buf.length<at+n)return;
+      const kind=buf[0]>>4,b=buf.slice(at,at+n);buf=buf.slice(at+n);
+      if(kind===2&&b[1]===0){ws.send(mPack(0x82,cat8([0,1],mStr(`krr/${ROOM}/f`),[0])));ws.ready=true;kSay({t:'hi'})}
+      else if(kind===3)kOpen(b.slice((b[0]<<8|b[1])+2))}}}
+async function kOpen(d){try{const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},kKey,d.slice(12));kGot(JSON.parse(dec.decode(p)))}catch(e){}}
+async function kSay(m){if(!kKey)return;const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kKey,enc.encode(JSON.stringify(m)))),pk=mPack(0x30,cat8(mStr(`krr/${ROOM}/p`),iv,c));for(const w of kSocks)if(w&&w.ready&&w.readyState===1)w.send(pk)}
+function kGot(s){
+  kSeen=Date.now();const fresh=!kState||s.v!==kState.v;if(kState&&s.v<kState.v&&kState.v-s.v<50)return;
+  if(fresh){kSel=[];kColoring=false;if(kPending&&s.v!==kPending.v)kPending=null;if(s.on&&s.w<0&&s.t===1)buzz('success');if(s.on&&s.w===1&&(!kState||kState.w!==1))buzz('success')}
+  kState=s;kDraw()}
+function kMove(m){kPending={...m,v:kState.v,at:Date.now()};kSay({...m,v:kState.v});kDraw()}
+async function kStart(){
+  kOpened=Date.now();kShown='';kFaceMood=-1;
+  try{tg.BackButton.show()}catch(e){}
+  $('kName').textContent=RIVAL;kDraw();
+  if(!ROOM||KEYHEX.length!==32){kErr='Ten przycisk jest ze starszej wersji. Wyślij botowi /karty.';kDraw();return}
+  if(!kKey)try{kKey=await crypto.subtle.importKey('raw',Uint8Array.from(KEYHEX.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt'])}catch(e){kErr='Ta przeglądarka nie umie szyfrować połączenia.';kDraw();return}
+  HOSTS.forEach((_,i)=>{if(!kSocks[i]||kSocks[i].readyState>1)kConnect(i)});clearInterval(kTimer);
+  let tick=0;kTimer=setInterval(()=>{tick++;if(kPending&&Date.now()-kPending.at>1300){kPending.at=Date.now();const{at,...m}=kPending;kSay(m)}else if(tick%(kState?4:2)===0)kSay({t:'hi'});kDraw()},1000)}
+function kStop(){clearInterval(kTimer);for(const w of kSocks)if(w)try{w.close()}catch(e){}kSocks=[];kState=null;kSeen=0;kPending=null;kShown=''}
+const kRank=c=>parseInt(c[1],16),kColor=c=>parseInt(c[0],16),kText=r=>r<10?r:r===12?'+2':r===14?'+4':r===13?'♥':'';
+const SVG={10:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg>',11:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>'};
+const kLabel=c=>(kRank(c)<10?kRank(c):{10:'stop',11:'zwrot',12:'plus dwa',13:'zmiana koloru',14:'plus cztery'}[kRank(c)])+(kColor(c)<4?' '+KNAME[kColor(c)]:'');
+function kCard(c,cls,tag){const r=kRank(c),e=el(tag||'button','kcard '+(cls||'')+(kColor(c)>3?' w':''),`<i>${SVG[r]||kText(r)}</i>`+(kText(r)!==''&&r!==13?`<em>${kText(r)}</em><em>${kText(r)}</em>`:''));e.style.setProperty('--c',KTONE[kColor(c)]);e.setAttribute('aria-label',kLabel(c));return e}
+function kFits(c){const s=kState,r=kRank(c);if(s.dr&&c!==s.dr)return false;if(s.p>0)return r===14||(r===12&&!s.f);return r>=13||kColor(c)===s.c||r===kRank(s.top)}
+function kFace(mood){if(mood===kFaceMood)return;kFaceMood=mood;const c=$('kFace').getContext('2d'),o=G,s=scale;G=c;G.setTransform(3,0,0,3,0,0);G.clearRect(0,0,64,64);drawGirl(32,107,.62,mlook({mood}));G=o;scale=s}
+function kDraw(){
+  if(screen!=='cards')return;const s=kState,live=kSeen&&Date.now()-kSeen<11000,on=s&&s.on,mine=on&&s.w<0&&s.t===1;
+  const key=JSON.stringify([s,live,kSel,kColoring,!!kPending,kErr,Date.now()-kOpened>9000]);if(key===kShown)return;kShown=key;
+  $('kTop').classList.toggle('off',!live);$('kState').textContent=kErr?'':!live?'łączę z ramką…':s.at?'przy stole':'ramka działa, a karty czekają';
+  $('kScore').innerHTML=s?`Ty ${s.wk}<br>${s.wm} <span></span>`:'';if(s)$('kScore').querySelector('span').textContent=RIVAL;
+  kFace(on&&s.w===0?1:on&&s.w===1?5:mine?0:on?3:0);
+  const bk=$('kBacks');bk.textContent='';if(on)for(let i=0;i<s.n;i++){const b=el('div','kback');b.style.left=i*Math.min(20,280/Math.max(1,s.n))+'px';bk.append(b)}
+  const tb=$('kTable'),act=$('kAct'),hd=$('kHand'),keep=hd.scrollLeft;act.className='kact';act.textContent='';hd.textContent='';
+  const btn=(t,f,cls)=>{const b=el('button',cls||'');b.textContent=t;b.onclick=f;act.append(b);return b},wide=b=>{b.style.gridColumn='1/-1';return b};
+  if(!on){tb.textContent='';for(const c of['07','1a','4e','2c'])tb.append(kCard(c,'','div'));tb.style.gap='6px';
+    $('kMsg').textContent=kErr||(live?'Stół gotowy. Rozdaj karty!':Date.now()-kOpened>9000?`Ramka nie odpowiada. Wyślij botowi /karty albo poproś, żeby ${RIVAL} otworzyła Gry, Karty.`:'Szukam ramki…');
+    if(live)wide(btn('Rozdaj karty',()=>{kSay({t:'new'})}));wide(btn('Wróć',()=>open('menu'),'second'));tb.dataset.top='';return}
+  tb.style.gap='';
+  const sig=s.top+s.v;if(tb.dataset.top!==sig){tb.textContent='';tb.dataset.top=sig;const d=el('button','kback kdeck');d.style.position='relative';d.setAttribute('aria-label','Dobierz ze stosu');d.innerHTML=`<span>stos: ${s.d}</span>`;d.onclick=()=>{if(kState.t===1&&kState.w<0&&!kState.dr&&!kPending)kMove({t:'draw'})};
+    const t=kCard(s.top,'big','div');t.style.setProperty('--glow',KTONE[s.c]);tb.append(d,t);if(s.p>0)tb.append(el('div','kpend','+'+s.p))}
+  $('kMsg').textContent=s.w<0&&s.t===1&&s.p>0&&!kColoring?`Lecą do Ciebie ${s.p}! Odbij ${s.f?'+4':'+2 lub +4'} albo weź.`:kColoring?'Jaki kolor?':kSel.length>1?`Kolor da ostatnia: ${KNAME[kColor((s.my.match(/../g)||[])[kSel[kSel.length-1]])]||'wybierzesz'}`:s.e+(kRank(s.top)>=13?` · gramy: ${KNAME[s.c]}`:'');
+  const my=s.my.match(/../g)||[];
+  my.forEach((c,i)=>{const sel=kSel.includes(i),can=mine&&!kPending&&(kSel.length?kRank(c)===kRank(my[kSel[0]]):kFits(c)),b=kCard(c,(sel?'on ':'')+(mine&&!can&&!sel?'no':''));b.disabled=false;b.setAttribute('aria-pressed',sel);
+    b.onclick=()=>{if(!mine||kPending||kColoring)return;if(sel){const at=kSel.indexOf(i);kSel=at===0?[]:kSel.filter(x=>x!==i)}else if(can)kSel.push(i);kDraw()};hd.append(b)});hd.scrollLeft=keep;
+  if(s.w>=0){wide(btn('Jeszcze raz!',()=>kSay({t:'new'})));wide(btn('Wróć',()=>open('menu'),'second'));return}
+  if(!mine){wide(btn(`Teraz ${RIVAL}…`,()=>{},'second')).disabled=true;return}
+  if(kColoring){act.className='kpick';KNAME.forEach((n,i)=>{const b=btn('',()=>{const c=kSel.map(x=>my[x]).join('');kColoring=false;kMove({t:'play',c,k:i})});b.style.background=KTONE[i];b.setAttribute('aria-label',n)});return}
+  const put=btn(kSel.length>1?`Połóż ${kSel.length} karty`:'Połóż',()=>{if(kRank(my[kSel[0]])>=13){kColoring=true;kDraw()}else kMove({t:'play',c:kSel.map(x=>my[x]).join('')})});put.disabled=!kSel.length||!!kPending;
+  const dr=btn(s.dr?'Zostawiam ją':s.p>0?`Biorę ${s.p}`:'Dobieram',()=>kMove({t:s.dr?'pass':'draw'}),'second');dr.disabled=!!kPending}
+let kOpened=Date.now();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&screen==='cards'){kSocks.forEach((w,i)=>{if(!w||w.readyState>1)kConnect(i)});kSay({t:'hi'})}});
 $('sSend').onclick=()=>$('send').onclick();
-fit();fishing=newFishing();open(Q.get('go')==='skate'?'skate':'menu');requestAnimationFrame(frame);
+fit();fishing=newFishing();open(['skate','cards'].includes(Q.get('go'))?Q.get('go'):'menu');requestAnimationFrame(frame);
 </script>
 </body>
 </html>
